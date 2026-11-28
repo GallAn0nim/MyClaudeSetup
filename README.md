@@ -15,6 +15,7 @@ How I work with Claude Code: my modes, skills, mods, statusline, settings and co
 - **Notes:** an Obsidian vault called SecondBrain. Claude works in it with my six [`sb-*` skills](#my-own-files-in-this-repo) and the `second-brain-control` mod.
 - **Permissions:** auto mode by default (`permissions.defaultMode: "auto"` in [`settings/settings.json`](settings/settings.json)).
 - **Upkeep:** now and then I run `/doctor` (setup health, unused skills) and `/insights` (a report on how I use Claude Code). [`/my-claude-setup update`](skills/my-claude-setup/SKILL.md) syncs my live `~/.claude` into this repo.
+- **Planning before code:** [`/my-brainstorm`](skills/my-brainstorm/SKILL.md) turns an idea into approved [OpenSpec](#openspec) documents (research, proposal, specs, tasks) that agents can build from later. Ponytail is not used in this phase.
 - **Git:** feature branch from `develop`, PR into `develop`, no Claude attribution. See [guidance/git-workflow.md](guidance/git-workflow.md). The [`my-github`](skills/my-github/SKILL.md) skill runs this flow.
 
 ## Modes
@@ -55,6 +56,7 @@ Source: **[github.com/JuliusBrussee/caveman](https://github.com/JuliusBrussee/ca
 | Skill | What it does |
 |---|---|
 | [`my-claude-setup`](skills/my-claude-setup/SKILL.md) | `info`: a short summary of this repo. `update`: syncs settings, mods, skills, statusline and plugin versions from `~/.claude` into the repo, updates this README, then runs `my-github push`. |
+| [`my-brainstorm`](skills/my-brainstorm/SKILL.md) | Phase 1 of my coding workflow, no code: a few setup questions, a new project folder with local git (`master` + `develop`) and OpenSpec, research with `openspec-explore`, then `docs/` (vision, architecture, roadmap) and OpenSpec changes with tasks that list `deps`, `files`, `spec` and `accept`. Validates with `openspec validate --strict`, waits for my approval, commits, and only then creates the private GitHub repo. |
 | [`my-github`](skills/my-github/SKILL.md) | `push`: feature branch from `develop`, sensitive data check, commit, push, PR into `develop`. `check-pr`: review, build and tests for code changes, fix what I approve, merge on my yes, delete the branch. `release`: PR from `develop` into `master`, merge, sync local branches. |
 | [`sb-search`](skills/sb-search/SKILL.md) | Answers from the SecondBrain vault first: queries `Knowledge.base`, reads the matching notes, cites them with wikilinks, lists gaps. Read-only. |
 | [`sb-add`](skills/sb-add/SKILL.md) | Captures material into `00-Inbox` as is, only when I ask ("dodaj do moich notatek"). |
@@ -78,6 +80,13 @@ Plugins in my claude.ai account. They load in the desktop app. Most of their ski
 | **anthropic-skills** | Documents, PDFs, spreadsheets, slides, deep research, skill creation and similar. Most are off. | claude.ai plugin directory |
 
 Ponytail and Caveman also ship skills; see [Modes](#modes).
+
+### OpenSpec
+
+Spec-driven development: requirements, changes and tasks as Markdown in `openspec/`, which [`my-brainstorm`](skills/my-brainstorm/SKILL.md) builds on.
+Source: **[github.com/Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)** (I run v2.2.0, installed with npm).
+
+Its seven `openspec-*` skills (`openspec`, `openspec-explore`, `openspec-propose`, `openspec-apply-change`, `openspec-update-change`, `openspec-sync-specs`, `openspec-archive-change`) are installed globally: they live in `~/.agents/skills/` and are symlinked into `~/.claude/skills/`, so they are not copied here. Telemetry is off (`openspec config set telemetry.enabled false`).
 
 ### Skills I turned off
 
@@ -166,7 +175,21 @@ statusline/      combined statusline script
 3. Merge [`settings/settings.json`](settings/settings.json) into `~/.claude/settings.json`.
 4. In each coding project, copy [`settings/project-settings.json`](settings/project-settings.json) to `.claude/settings.json`.
 5. Turn on the claude.ai plugins listed under [From others](#from-others-links-only) in the desktop app, then switch off the skills listed under [Skills I turned off](#skills-i-turned-off).
-6. Set up SSH to GitHub as in [guidance/git-workflow.md](guidance/git-workflow.md#pushing-from-a-claude-session): add the key to GitHub, add the `Host github.com` block to `~/.ssh/config`, save the passphrase once with `ssh-add --apple-use-keychain ~/.ssh/id_ed25519_github`.
+6. Install [OpenSpec](#openspec) with its skills for every project, and turn its telemetry off (the `init` runs in a throwaway folder, because it also creates an `openspec/` folder there):
+
+   ```bash
+   npm install -g @fission-ai/openspec@latest
+   ```
+
+   ```bash
+   openspec config set telemetry.enabled false
+   ```
+
+   ```bash
+   mkdir -p /tmp/openspec-init && openspec init /tmp/openspec-init --tools claude --scope global --no-animation --no-copilot-cloud
+   ```
+
+7. Set up SSH to GitHub as in [guidance/git-workflow.md](guidance/git-workflow.md#pushing-from-a-claude-session): add the key to GitHub, add the `Host github.com` block to `~/.ssh/config`, save the passphrase once with `ssh-add --apple-use-keychain ~/.ssh/id_ed25519_github`.
 
 ## Not in this repo
 

@@ -28,6 +28,7 @@ Talk to the user in their language. Write every document, commit message and con
 3. **Telemetry:** the user turned it off (`openspec config get telemetry.enabled` returns `false`). If it returns anything else, tell them once and offer `openspec config set telemetry.enabled false`.
 4. **Model:** this phase is meant for Opus with high effort. If the session runs another model or a low effort, say so in one line and carry on.
 5. **Working directory:** Claude Code works freely only inside the session's folder. For a new project, the session should start in `~/Projects` (or the project's parent folder). If the target folder is outside the session's folder, say once that the user will get permission prompts, or can restart the session in `~/Projects`.
+6. **Ponytail:** in an existing project whose `.claude/settings.json` enables `ponytail@ponytail`, its hooks are active from session start and a skill cannot switch them off. Ask the user once to type `/ponytail off` for this session. Until they do, follow this skill's rules over ponytail's: full research and precise documents, with scope cuts recorded as non-goals.
 
 ## Step 0: questions before anything else
 

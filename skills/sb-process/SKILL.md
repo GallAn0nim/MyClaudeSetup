@@ -1,5 +1,6 @@
 ---
 name: sb-process
+argument-hint: "[Inbox file or note to process]"
 description: Process SecondBrain material into Knowledge notes and maintain them. Use before ANY write to the vault's 02-Knowledge/ or 01-References/ — processing Inbox sources into Knowledge, creating or updating a Knowledge note, moving a processed original to References, renaming or merging notes — when the user explicitly asks (e.g. "process the Inbox", "opracuj w Knowledge", "update my note on X"). Defines what a Knowledge note must be, the processing steps, metadata, and safeguards.
 ---
 

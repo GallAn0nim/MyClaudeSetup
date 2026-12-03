@@ -1,5 +1,6 @@
 ---
 name: my-claude-setup
+argument-hint: "info | update"
 description: Show or update the user's Claude setup kept in the MyClaudeSetup repo (~/Projects/MyClaudeSetup). Subcommands — info (short summary of what the repo holds) and update (sync the live ~/.claude setup — settings, mods, skills, statusline, plugin versions — into the repo, refresh the README, then push it with my-github). Use when the user asks what their Claude setup is, or to update or sync it, including Polish phrasings such as "zaktualizuj mój claude setup", "co mam w setupie", "zsynchronizuj setup".
 ---
 

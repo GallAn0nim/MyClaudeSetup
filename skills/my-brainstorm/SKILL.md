@@ -1,5 +1,6 @@
 ---
 name: my-brainstorm
+argument-hint: "[idea, project or feature to spec]"
 description: The user's specification phase before any coding — turn an idea for a new project, or a feature/change for an existing one, into approved OpenSpec documents that development agents can later work from. Asks a few setup questions, bootstraps the project folder with local git and OpenSpec, runs an interactive research conversation (OpenSpec explore), writes project docs (vision, architecture, roadmap) and OpenSpec changes (proposal, design, specs, tasks with dependencies), validates them, gets the user's approval, then commits and creates the GitHub repo. Use whenever the user wants to brainstorm, research, plan or spec a new app, project, feature or change before implementation, including "/my-brainstorm", "chcę zrobić nowy projekt", "zróbmy research do…", "przygotuj spec", "chcę dodać dark theme", "zaplanujmy feature". Never writes application code.
 model: opus
 ---
@@ -106,7 +107,7 @@ Write under the single consent from the rules above. If research did not write a
    - **specs/<capability>/spec.md:** every requirement uses `SHALL`/`MUST` and has at least one scenario, including failure scenarios. Scenarios are the acceptance criteria and become tests.
    - **design.md:** every decision lists the alternatives considered and why they were rejected. For a small change keep it short, or skip it if the instructions allow.
    - **tasks.md:** the format from the templates file: stable IDs, and `deps`, `files`, `spec`, `accept` lines under each task. IDs are never renumbered later, because corrections and progress refer to them. The `files` line is what later decides which tasks can run in parallel, so make it concrete.
-3. Size tasks so that a development iteration of up to four tasks stays reviewable: one task is a coherent piece one agent can implement and test.
+3. Size tasks so that one task is a coherent piece one agent can implement and test. In the development loop (`my-development-loop`) up to four developers work in parallel, each taking a whole change or a chain of dependent tasks, so keep dependencies inside a change and keep `files` of independent tasks apart.
 
 **Roadmap** (when it exists): add or update the entry for this change, with its dependencies.
 
@@ -153,4 +154,4 @@ Report it as a checklist; anything unchecked is said plainly:
 - [ ] `CLAUDE.md`, `.gitignore`, `.claude/settings.json` in place
 - [ ] committed (and GitHub repo created, if wanted)
 
-End with the next step: open a **fresh** session in the project folder for the development loop; it will read `CLAUDE.md`, `docs/` and the change, not this conversation.
+End with the next step: open a **fresh** session in the project folder and run `/my-development-loop`; it will read `CLAUDE.md`, `docs/` and the change, not this conversation.

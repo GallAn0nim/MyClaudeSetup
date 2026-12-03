@@ -1,6 +1,7 @@
 ---
 name: sb-sanitize
-description: Sanitize the SecondBrain vault's Knowledge — targeted clean-up in five modes (full, tags, summary, links, knowledge), always with a plan and the user's approval before any change, and a CHANGELOG entry. Use only when the user asks for it: /sb-sanitize, the Sanitize button in the Second Brain pane (a prompt starting with [second-brain:sanitize]), or a request in words such as "zrób sanitize", "sanitize tagów", "run sanitize links". Never start it on your own initiative.
+argument-hint: "full | tags | summary | links | knowledge"
+description: 'Sanitize the SecondBrain vault''s Knowledge — targeted clean-up in five modes (full, tags, summary, links, knowledge), always with a plan and the user''s approval before any change, and a CHANGELOG entry. Use only when the user asks for it: /sb-sanitize, the Sanitize button in the Second Brain pane (a prompt starting with [second-brain:sanitize]), or a request in words such as "zrób sanitize", "sanitize tagów", "run sanitize links". Never start it on your own initiative.'
 ---
 
 # SecondBrain: sanitize Knowledge

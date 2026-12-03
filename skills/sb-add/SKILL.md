@@ -1,5 +1,6 @@
 ---
 name: sb-add
+argument-hint: "[material to capture]"
 description: Capture material into the SecondBrain vault's 00-Inbox, faithfully and without processing. Use when the user explicitly asks to save, add, or capture something to their notes / vault / SecondBrain / brain / Inbox, including Polish phrasings such as "dodaj do moich notatek", "zapisz w SecondBrain", "wrzuć do Inboxa". Do not use for processing Inbox material into Knowledge (that is sb-process), and never capture on your own initiative.
 ---
 

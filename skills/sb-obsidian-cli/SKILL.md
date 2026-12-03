@@ -1,5 +1,6 @@
 ---
 name: sb-obsidian-cli
+argument-hint: "[syntax or CLI question]"
 description: Obsidian syntax and CLI reference — Obsidian Flavored Markdown (wikilinks, embeds, callouts, block IDs, YAML properties, footnotes, Mermaid) and the Obsidian CLI (Bases queries, backlinks, unresolved links, tags, search, rename/move). Use when writing Obsidian Markdown or YAML, running Obsidian CLI commands, or checking broken links in an Obsidian vault, including the SecondBrain vault. Workflows (search, capture, check-in, processing, sanitize) live in the sb-search, sb-add, sb-checkin, sb-process and sb-sanitize skills; the active vault's CLAUDE.md always takes precedence.
 ---
 

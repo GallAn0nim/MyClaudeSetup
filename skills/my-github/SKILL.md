@@ -1,5 +1,6 @@
 ---
 name: my-github
+argument-hint: "push | check-pr [PR# or URL] | release"
 description: The user's GitHub flow (feature branch from develop, PR into develop, release from develop into master). Subcommands — push (branch out if needed, check for sensitive data, commit, push, open a PR), check-pr (review a PR, build it and run its tests when it changes code, fix what the user approves, merge on approval and delete the branch), release (PR from develop into master, merge, sync local branches). Use when the user asks to push their work or open a PR, check or merge a PR, or make a release, including "branch out, commit, push and do a PR" and Polish phrasings such as "zrób push", "wypchnij to", "sprawdź PR", "zmerguj PR", "zrób release". Prefer it over /ship and /steward for these.
 ---
 

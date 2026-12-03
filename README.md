@@ -16,6 +16,8 @@ How I work with Claude Code: my modes, skills, mods, statusline, settings and co
 - **Permissions:** auto mode by default (`permissions.defaultMode: "auto"` in [`settings/settings.json`](settings/settings.json)).
 - **Upkeep:** now and then I run `/doctor` (setup health, unused skills) and `/insights` (a report on how I use Claude Code). [`/my-claude-setup update`](skills/my-claude-setup/SKILL.md) syncs my live `~/.claude` into this repo.
 - **Planning before code:** [`/my-brainstorm`](skills/my-brainstorm/SKILL.md) turns an idea into approved [OpenSpec](#openspec) documents (research, proposal, specs, tasks) that agents can build from later. Ponytail is not used in this phase.
+- **Building from the specs:** [`/my-development-loop`](skills/my-development-loop/SKILL.md) runs one bounded iteration: the main session (Opus) orchestrates up to four developer linked sessions (Sonnet 5.5) in their own worktrees, then integrates, gets an independent review, loops fixes back, and ends with one PR into `develop`. It never merges or starts the next iteration.
+- **Long context:** `modelSettings` in [`settings/settings.json`](settings/settings.json) sets `autoCompactWindow` to 1M tokens for every model I use, so auto-compaction waits for the full window.
 - **Git:** feature branch from `develop`, PR into `develop`, no Claude attribution. See [guidance/git-workflow.md](guidance/git-workflow.md). The [`my-github`](skills/my-github/SKILL.md) skill runs this flow.
 
 ## Modes
@@ -57,6 +59,7 @@ Source: **[github.com/JuliusBrussee/caveman](https://github.com/JuliusBrussee/ca
 |---|---|
 | [`my-claude-setup`](skills/my-claude-setup/SKILL.md) | `info`: a short summary of this repo. `update`: syncs settings, mods, skills, statusline and plugin versions from `~/.claude` into the repo, updates this README, then runs `my-github push`. |
 | [`my-brainstorm`](skills/my-brainstorm/SKILL.md) | Phase 1 of my coding workflow, no code: a few setup questions, a new project folder with local git (`master` + `develop`) and OpenSpec, research with `openspec-explore`, then `docs/` (vision, architecture, roadmap) and OpenSpec changes with tasks that list `deps`, `files`, `spec` and `accept`. Validates with `openspec validate --strict`, waits for my approval, commits, and only then creates the private GitHub repo. |
+| [`my-development-loop`](skills/my-development-loop/SKILL.md) | Phase 2 of my coding workflow: one bounded iteration on approved OpenSpec changes. Plans up to four work packages (a whole change or a chain of tasks) that avoid dependencies and shared files, waits for my yes, starts one developer linked session per package (Sonnet 5.5, medium, own worktree), answers their escalations, merges their branches and runs the full tests, gets a fresh reviewer session (Sonnet 5.5, high), sends fixes back to the same developers, updates `tasks.md`, archives finished changes, and opens one PR into `develop` with `my-github push`. Falls back to subagents outside the desktop app. Message formats and briefs in [`references/briefs.md`](skills/my-development-loop/references/briefs.md). |
 | [`my-github`](skills/my-github/SKILL.md) | `push`: feature branch from `develop`, sensitive data check, commit, push, PR into `develop`. `check-pr`: review, build and tests for code changes, fix what I approve, merge on my yes, delete the branch. `release`: PR from `develop` into `master`, merge, sync local branches. |
 | [`sb-search`](skills/sb-search/SKILL.md) | Answers from the SecondBrain vault first: queries `Knowledge.base`, reads the matching notes, cites them with wikilinks, lists gaps. Read-only. |
 | [`sb-add`](skills/sb-add/SKILL.md) | Captures material into `00-Inbox` as is, only when I ask ("dodaj do moich notatek"). |
@@ -83,7 +86,7 @@ Ponytail and Caveman also ship skills; see [Modes](#modes).
 
 ### OpenSpec
 
-Spec-driven development: requirements, changes and tasks as Markdown in `openspec/`, which [`my-brainstorm`](skills/my-brainstorm/SKILL.md) builds on.
+Spec-driven development: requirements, changes and tasks as Markdown in `openspec/`, which [`my-brainstorm`](skills/my-brainstorm/SKILL.md) writes and [`my-development-loop`](skills/my-development-loop/SKILL.md) implements.
 Source: **[github.com/Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)** (I run v2.2.0, installed with npm).
 
 Its seven `openspec-*` skills (`openspec`, `openspec-explore`, `openspec-propose`, `openspec-apply-change`, `openspec-update-change`, `openspec-sync-specs`, `openspec-archive-change`) are installed globally: they live in `~/.agents/skills/` and are symlinked into `~/.claude/skills/`, so they are not copied here. Telemetry is off (`openspec config set telemetry.enabled false`).

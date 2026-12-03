@@ -1,5 +1,6 @@
 ---
 name: sb-search
+argument-hint: "<question or topic>"
 description: Answer from the SecondBrain Obsidian vault first. Use before answering any message that raises a topic, asks a question, or requests research while working in the SecondBrain vault — query 99-System/Knowledge.base, read the matching notes, build the answer on them with wikilink citations, list gaps, and close with a coverage paragraph. Also use when a blocking question needs a fact about the user's preferences, projects, decks, setup or life. Read-only; never writes to the vault.
 ---
 

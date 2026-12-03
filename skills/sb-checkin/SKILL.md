@@ -1,5 +1,6 @@
 ---
 name: sb-checkin
+argument-hint: "daily | random"
 description: Run a SecondBrain check-in — the Daily question or the Random topic — then save the questions and answers verbatim to the vault's 00-Inbox. Use when a prompt starts with [second-brain:daily] or [second-brain:random] (sent by the Second Brain pane), or when the user asks for their daily question or a random topic from their SecondBrain. Asks and captures only; processing the capture into Knowledge is sb-process.
 ---
 

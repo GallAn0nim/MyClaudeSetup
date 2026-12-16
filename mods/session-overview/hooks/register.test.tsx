@@ -244,6 +244,14 @@ test('a subagent with no model named gets the cheaper one from the list', async 
   // Harder work, and types not on the list, stay as they are.
   expect(spawn('general-purpose', 'Summarize and fix the parser')).toBe(undefined)
   expect(spawn('general-purpose', 'Review the parser')).toBe(undefined)
+  for (const hard of ['Summarize, fix the parser', 'List security bugs in auth', 'Summarize root cause of crash', 'Translate parser to Rust', 'Podsumuj błędy w logach']) {
+    expect(spawn('general-purpose', hard)).toBe(undefined)
+  }
+  // Still easy, and a hard search falls back to its type's model.
+  for (const easy of ['List all config files', 'Translate the README to Polish', 'Count TODO comments', 'Streść notatkę']) {
+    expect(spawn('general-purpose', easy)).toBe('haiku')
+  }
+  expect(spawn('Explore', 'List security bugs in auth')).toBe('sonnet')
   expect(spawn('Plan', 'Summarize the plan')).toBe(undefined)
   expect(spawn('claude-code-guide', 'Find a setting')).toBe(undefined)
   // A named model, a fork, the person's own agent and a cheaper chat are left alone.

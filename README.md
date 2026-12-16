@@ -113,7 +113,7 @@ Mods are local Claude Code plugins that change the app's interface (panes, bands
 | Mod | What it does |
 |---|---|
 | [`second-brain-control`](mods/second-brain-control) | `/secondbrain` pane: Knowledge topics of the chat (refreshed only when I press Refresh), Capture, Inbox, Sanitize and check-in actions, and how Claude used the vault for the current prompt. |
-| [`session-overview`](mods/session-overview) | `/session-overview` pane: context with the 300k handoff line and PrepareHandoff, tokens and price, prompt cache countdown with keep warm, 5-hour and weekly limits, skills used, and subagents with their live step, time, cost and step list. It also shrinks browser screenshots before Claude reads them, keeping click coordinates right (`/downsize` for options). Handoffs are deleted after 2 days. |
+| [`session-overview`](mods/session-overview) | `/session-overview` pane: context with the 300k handoff line and PrepareHandoff, tokens and price, prompt cache countdown with keep warm, 5-hour and weekly limits, skills used, and subagents with their live step, time, cost and step list. It also shrinks browser screenshots before Claude reads them, keeping click coordinates right (`/downsize` for options). Subagents started without a model get a cheaper one: `Explore` runs on Sonnet, and summaries, translations and simple lists on Haiku (edit the list in [`models.ts`](mods/session-overview/hooks/models.ts)). Handoffs are deleted after 2 days. |
 
 They load in every chat through `CLAUDE_CODE_PLUGIN_DIRS` in [`settings/settings.json`](settings/settings.json). A new mod must be added there.
 

@@ -5,6 +5,7 @@ import type { AgentCost, Detail, Shot, SkillUse, Snapshot, Tokens } from '../typ
 import { ago, cachePrompt, cacheTurnEnd, cacheTurnStart, leftLabel, ONE_HOUR, short, startCache, toggleWarm, warmLine } from './cache'
 import { downsize, downsizeCommand, startDownsize } from './downsize'
 import { copyLine, HANDOFF_AT, prepareHandoff, startHandoff } from './handoff'
+import { pickModel } from './models'
 import { describeStep } from './steps'
 import { addAgent, cleanThumbs, noteAgentStep, noteAgentTurn, noteMainTurn, noteShots, noteSkill, pollAgents, readDetail, readUsage, setHome } from './track'
 import { at, bar, barSvg, cut, elapsed, span, thumbSvg, tok, usd } from './util'
@@ -12,7 +13,7 @@ import { at, bar, barSvg, cut, elapsed, span, thumbSvg, tok, usd } from './util'
 // Session Overview: one side pane with this chat's numbers. Context (press it for the /context
 // breakdown) against the 300k handoff line, with PrepareHandoff; tokens, price and
 // the prompt cache's countdown with keep warm; the 5-hour and weekly limits; skills used;
-// subagent costs; and the browser screenshots this mod shrinks, with what that saved.
+// subagent costs (and which model they run on, models.ts); and the browser screenshots this mod shrinks, with what that saved.
 
 const PANE = 'session-overview'
 // State refs and atoms are written out in each file that uses them (the engine lists state per
@@ -42,6 +43,8 @@ const GOOD = '#7fb685'
 const WARN = '#d4a24c'
 const BAD = '#e0645c'
 const COLD = '#6f9bd1'
+// Behind every second subagent. See-through grey, so it suits both the light and dark look.
+const STRIPE = '#8080802e'
 
 let ticker: { cancel(): void } | null = null
 let agentTicker: { cancel(): void } | null = null
@@ -132,10 +135,12 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // A subagent started without a model gets one from the list in models.ts.
   on('agent.spawn', async ($, e, next) => {
-    const r = await next(e)
+    const model = e.model ?? pickModel(e)
+    const r = await next(model === e.model ? e : { ...e, model })
     const id = (r as { agentId?: string }).agentId
-    if (id) safe(addAgent($, id, e.description || 'Subagent', e.subagentType || 'subagent', e.model ?? (r as { model?: string }).model ?? ''))
+    if (id) safe(addAgent($, id, e.description || 'Subagent', e.subagentType || 'subagent', (r as { model?: string }).model ?? model ?? ''))
     return r
   }).catch(($, e, next) => next(e))
 
@@ -323,13 +328,13 @@ export const register: Register = on => {
     const agentTok = agentList.reduce((n, a) => n + a.tokens, 0)
     const agentUsd = agentList.reduce((n, a) => n + a.usd, 0)
 
-    const agentCard = (a: AgentCost) => {
+    const agentCard = (a: AgentCost, i: number) => {
       const isOpen = openAgents.includes(a.id)
       const [mark, color] = a.phase === 'working' ? ['●', ACCENT] : a.phase === 'done' ? ['✓', GOOD] : ['✗', BAD]
       const time = elapsed((a.endedAt || Math.max(now, a.startedAt)) - a.startedAt)
       const live = a.steps[a.steps.length - 1]?.live ?? 'Getting started'
       return (
-        <Box key={`ag-${a.id}`} flexDirection="column" marginBottom={1}>
+        <Box key={`ag-${a.id}`} flexDirection="column" paddingBottom={1} backgroundColor={i % 2 && e.surface !== 'terminal' ? STRIPE : undefined}>
           <Box flexDirection="row" justifyContent="space-between">
             <Text>
               <Text color={color}>{mark}</Text> {cut(a.description, W - 12)}

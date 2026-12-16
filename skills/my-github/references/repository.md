@@ -6,14 +6,14 @@ The **Shared rules** and the **Privacy check** in [SKILL.md](../SKILL.md) apply 
 
 1. **Look:** is there git, is there a remote, is the folder empty?
    - **Git with a GitHub remote:** nothing to set up. Say so and stop.
-   - **Git without a remote:** offer only the private GitHub repo, then go to step 5.
+   - **Git without a remote:** offer only the private GitHub repo, then go to step 5. If the user declines, record it as under "Local only" in step 4.
 2. **No git: ask once**, in the user's language:
    > There is no git here. Set it up: (1) locally plus a private GitHub repo, (2) locally only, (3) no, stop?
 
    The answer covers everything below, so do not ask again about GitHub.
 3. **Create:** `git init -b master`. Check the **Identity** and stop if it is wrong. Write a `.gitignore`: the base from `my-brainstorm` (`../my-brainstorm/references/templates.md`, section "Base .gitignore") plus the entries for the project's stack. Keep an existing `.gitignore` and only propose what is missing.
 4. **First commit:** stage by name, run the **Privacy check**, commit on `master` (`Initialize project`), then `git switch -c develop`.
-   - **Local only:** record the choice with `git config --local my-github.remote none`, so later sessions do not offer GitHub again. Report and stop here.
+   - **Local only:** record the choice with `git config --local my-github.remote none`, so later sessions do not offer GitHub again. Do the same whenever the user turns down a GitHub repo, also when another skill offered it. The user can still run `setup` later. Report and stop here.
 5. **GitHub:** use the folder name unless the user gives another.
    1. If the repo already has commits, run the **Privacy check** on all of them first (`git rev-list --all`). A hit stops the push.
    2. If there is no `develop`, ask before creating it from the default branch.

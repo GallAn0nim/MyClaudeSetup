@@ -146,7 +146,7 @@ Write what really happened, with the PR as a link. Leave out logs and implementa
 
 1. **Merge** with `my-github` (its merge and clean-up steps). Check first that the PR is still ready. If its code changed since the user's yes, ask again.
 2. **Task list and docs,** only for an OpenSpec change, and only now that the code is in `develop`:
-   - **Whole ticket done:** on `features/Archive<Name>` tick the finished tasks in `tasks.md`, then run `openspec-archive-change`. Answer its sync question with "Sync now" without asking the user. If it reports blocked specs, incomplete tasks or a failed sync, stop and ask. Then update the roadmap status and the architecture docs, and run `openspec validate --all --strict`.
+   - **Whole ticket done:** on `features/Archive<Name>` tick the finished tasks in `tasks.md`, then run `openspec-archive-change`. Answer its sync question with "Sync now" without asking the user. If it reports blocked specs, incomplete tasks or a failed sync, stop and ask. Then update the roadmap status and the architecture docs, and run `openspec validate --all` (without `--strict`, which also fails on warnings in specs that are already there).
    - **Part of the ticket done:** on `features/Update<Name>Tasks` tick only the finished tasks. The change stays open and is not archived.
    - `commit`, `push` and `check-pr` this second PR. `my-github` merges it without a new question when its conditions are met; otherwise it stops and asks.
 3. **Finish** with a short message:
@@ -154,7 +154,7 @@ Write what really happened, with the PR as a link. Leave out logs and implementa
    - anything unresolved; never call the ticket done while a required check or step is missing,
    - the next ticket, with the advice to start it in a fresh chat,
    - an offer of `my-github release` when there is something to release,
-   - in a project with git but no GitHub remote: an offer of a private repo (`my-github setup`), unless `git config --get my-github.remote` returns `none`.
+   - in a project with git but no GitHub remote: an offer of a private repo (`my-github setup`), unless `git config --get my-github.remote` returns `none`. If the user declines, record it: `git config --local my-github.remote none`.
 
 Never start the next ticket or a release on your own.
 

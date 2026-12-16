@@ -136,8 +136,8 @@ After approval:
 3. **`.gitignore`:** add the stack-specific entries.
 4. **Commit:**
    - New project: commit on `develop` (`Add initial specification`).
-   - Existing project: hand off to `my-github push`, which branches from `develop`, runs the privacy check, commits and opens the PR.
-5. **GitHub (new project, if the user wanted it):** confirm once more ("Create private repo `<Name>` on GitHub and push `master` and `develop`?"), then run the **Privacy check** of `my-github` on every commit, then `gh repo create <Name> --private --source . --remote origin`, push both branches over SSH (`git push -u origin master develop`) and verify with `gh repo view --json visibility,defaultBranchRef`. This first push of a brand-new repo is the only time branches are pushed directly; after it, every change goes through `my-github`.
+   - Existing project: hand off to `my-github push`, which branches from `develop`, runs the privacy check, commits and opens the PR. Without a GitHub remote it only commits; then `my-github check-pr` merges the branch locally on approval.
+5. **GitHub (new project).** If the user does not want a GitHub repo, record it with `git config --local my-github.remote none` and skip the rest. Otherwise confirm once more ("Create private repo `<Name>` on GitHub and push `master` and `develop`?"), then run the **Privacy check** of `my-github` on every commit, then `gh repo create <Name> --private --source . --remote origin`, push both branches over SSH (`git push -u origin master develop`) and verify with `gh repo view --json visibility,defaultBranchRef`. This first push of a brand-new repo is the only time branches are pushed directly; after it, every change goes through `my-github`.
 
 ## Definition of ready
 

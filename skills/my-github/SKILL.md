@@ -78,7 +78,7 @@ One checked commit that stays on the computer.
 
 ## push
 
-1. **Look:** `git status`, current branch, fetch. If there is nothing to commit and no unpushed commits, say so and stop. In local mode: say there is nowhere to push, offer `setup`, and stop.
+1. **Look:** `git status`, current branch, fetch. If there is nothing to commit and no unpushed commits, say so and stop. In local mode: do step 2, then say there is nowhere to push and that `check-pr` checks the branch and merges it locally on approval. Offer `setup` unless `git config --get my-github.remote` returns `none`, and stop.
 2. **Commit** open changes with the **commit** steps above. With nothing to commit, skip this; if the current branch is `develop`, `master` or `main` and has unpushed commits, stop and ask how to carry them to a feature branch.
 3. **Check what will be sent:** list the commits with `git rev-list HEAD --not --remotes=origin` and run the **Privacy check** on each one (`git show <sha>`), not on the combined diff: something added in one commit and removed in the next is still in the history. A commit that step 2 has just made and checked is not checked twice.
    - **A hit in an unpushed commit:** push nothing. Show it and ask. On a yes to remove it, rewrite only the unpushed commits: `git commit --amend` for the last one, else `git reset --soft <parent of the first affected commit>` and commit again in the same pieces. Confirm that the result differs only by what was removed, then check all of them again.
@@ -123,7 +123,7 @@ The main question is: **is the project no worse after this merge than before it?
 
    After the changes: run the tests, then `commit`, `push` (same branch, no new PR) and this check again.
 8. **Merge only on approval:** ask "Merge PR #N into <base>?" Merge only after a clear yes in the conversation for this PR; a yes for another PR or an earlier one does not count. If the PR is not mergeable, CI checks fail, or the build or tests fail, say so and do not merge unless the user explicitly says to merge anyway.
-   - **The one exception, the second PR of a ticket** (task list or archive): it merges without a new question when all of this is true: `my-development` opened it in this session after the user approved the merge of the implementation, the implementation is already merged, only files in `openspec/` and project docs changed, `openspec validate --all --strict` gives no new failures, and there are no conflicts or findings. Otherwise stop and ask.
+   - **The one exception, the second PR of a ticket** (task list or archive): it merges without a new question when all of this is true: `my-development` opened it in this session after the user approved the merge of the implementation, the implementation is already merged, only files in `openspec/` and project docs changed, `openspec validate --all` passes (without `--strict`, which also fails on warnings such as a long requirement), and there are no conflicts or findings. Otherwise stop and ask.
 9. **Merge and clean up**, in this order:
    1. `gh pr merge <n> --merge`.
    2. Fetch, switch to the base branch and fast-forward it (`git merge --ff-only`). Git cannot delete the branch you are on, so this comes first. If uncommitted changes block the switch, stop and say so.

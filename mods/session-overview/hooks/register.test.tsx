@@ -2,8 +2,6 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { pickModel } from './models'
-
 const PANE = {
   plugin: 'session-overview',
   component: 'Pane',
@@ -233,46 +231,6 @@ test('every second subagent has a background, except in the terminal', async ($,
     expect(striped).toEqual([false, surface === 'desktop', false])
     await ui.unmount()
   }
-})
-
-test('a subagent with no model named gets the cheaper one from the list', async () => {
-  const spawn = (subagentType: string, description: string, over: object = {}) =>
-    pickModel({ subagentType, description, provider: { plugin: 'engine', tier: 'core' }, parentModel: 'claude-opus-5-5', fork: false, ...over } as never)
-  expect(spawn('Explore', 'Find the config')).toBe('sonnet')
-  expect(spawn('Explore', 'Podsumowanie historii gita')).toBe('haiku')
-  expect(spawn('general-purpose', 'Summarize the report')).toBe('haiku')
-  // Harder work, and types not on the list, stay as they are.
-  expect(spawn('general-purpose', 'Summarize and fix the parser')).toBe(undefined)
-  expect(spawn('general-purpose', 'Review the parser')).toBe(undefined)
-  for (const hard of ['Summarize, fix the parser', 'List security bugs in auth', 'Summarize root cause of crash', 'Translate parser to Rust', 'Podsumuj błędy w logach']) {
-    expect(spawn('general-purpose', hard)).toBe(undefined)
-  }
-  // Still easy, and a hard search falls back to its type's model.
-  for (const easy of ['List all config files', 'Translate the README to Polish', 'Count TODO comments', 'Streść notatkę']) {
-    expect(spawn('general-purpose', easy)).toBe('haiku')
-  }
-  expect(spawn('Explore', 'List security bugs in auth')).toBe('sonnet')
-  expect(spawn('Plan', 'Summarize the plan')).toBe(undefined)
-  expect(spawn('claude-code-guide', 'Find a setting')).toBe(undefined)
-  // A named model, a fork, the person's own agent and a cheaper chat are left alone.
-  expect(spawn('Explore', 'Find it', { model: 'opus' })).toBe(undefined)
-  expect(spawn('Explore', 'Find it', { fork: true })).toBe(undefined)
-  expect(spawn('Explore', 'Find it', { provider: { plugin: 'mine', tier: 'user' } })).toBe(undefined)
-  expect(spawn('Explore', 'Find it', { parentModel: 'claude-haiku-5-5' })).toBe(undefined)
-})
-
-test('the picked model reaches the spawn, and a named one is kept', async ($, on) => {
-  engine(on, world())
-  const asked: unknown[] = []
-  on('agent.spawn', (_, e) => {
-    asked.push(e.model)
-    return { agentId: `a${asked.length}`, model: e.model ?? 'claude-opus-5-5' } as never
-  })
-  await begin($)
-  const base = { description: 'Find the config', subagentType: 'Explore', prompt: 'x', provider: { plugin: 'engine', tier: 'core' }, parentModel: 'claude-opus-5-5', fork: false }
-  await $.agent.spawn(base as never)
-  await $.agent.spawn({ ...base, model: 'opus' } as never)
-  expect(asked).toEqual(['sonnet', 'opus'])
 })
 
 const call = (tool: string) => ({ tool, action: 'screenshot', tool_use_id: 'tu1' }) as never

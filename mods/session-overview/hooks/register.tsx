@@ -5,7 +5,6 @@ import type { AgentCost, Detail, Shot, SkillUse, Snapshot, Tokens } from '../typ
 import { ago, cachePrompt, cacheTurnEnd, cacheTurnStart, leftLabel, ONE_HOUR, short, startCache, toggleWarm, warmLine } from './cache'
 import { downsize, downsizeCommand, startDownsize } from './downsize'
 import { copyLine, HANDOFF_AT, prepareHandoff, startHandoff } from './handoff'
-import { pickModel } from './models'
 import { describeStep } from './steps'
 import { addAgent, cleanThumbs, noteAgentStep, noteAgentTurn, noteMainTurn, noteShots, noteSkill, pollAgents, readDetail, readUsage, setHome } from './track'
 import { at, bar, barSvg, cut, elapsed, span, thumbSvg, tok, usd } from './util'
@@ -13,7 +12,7 @@ import { at, bar, barSvg, cut, elapsed, span, thumbSvg, tok, usd } from './util'
 // Session Overview: one side pane with this chat's numbers. Context (press it for the /context
 // breakdown) against the 300k handoff line, with PrepareHandoff; tokens, price and
 // the prompt cache's countdown with keep warm; the 5-hour and weekly limits; skills used;
-// subagent costs (and which model they run on, models.ts); and the browser screenshots this mod shrinks, with what that saved.
+// subagent costs; and the browser screenshots this mod shrinks, with what that saved.
 
 const PANE = 'session-overview'
 // State refs and atoms are written out in each file that uses them (the engine lists state per
@@ -135,12 +134,10 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // A subagent started without a model gets one from the list in models.ts.
   on('agent.spawn', async ($, e, next) => {
-    const model = e.model ?? pickModel(e)
-    const r = await next(model === e.model ? e : { ...e, model })
+    const r = await next(e)
     const id = (r as { agentId?: string }).agentId
-    if (id) safe(addAgent($, id, e.description || 'Subagent', e.subagentType || 'subagent', (r as { model?: string }).model ?? model ?? ''))
+    if (id) safe(addAgent($, id, e.description || 'Subagent', e.subagentType || 'subagent', e.model ?? (r as { model?: string }).model ?? ''))
     return r
   }).catch(($, e, next) => next(e))
 

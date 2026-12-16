@@ -46,4 +46,4 @@ git -c credential.helper= -c credential.helper='!gh auth git-credential' fetch -
 7. **Plugins:** read `~/.claude/plugins/installed_plugins.json` and `known_marketplaces.json`. Update the versions in the README (`I run vX.Y.Z`) and, for a new plugin or marketplace, add a link row with its GitHub source. Do not copy plugin files.
 8. **README:** fix every place the changes touch: the **How I use Claude** bullets, the tables, **Repo layout**, **Set up on a new machine**. Keep the existing tone and structure; short, plain sentences.
 9. **Report** to the user: a short list of what changed and what was left out on purpose (for example a path difference only). If nothing changed, say so and stop.
-10. **Push:** continue with the `my-github` skill, subcommand `push`. It checks for sensitive data, branches from `develop`, commits, pushes and opens the PR.
+10. **Push:** continue with the `my-github` skill, subcommand `push`. It branches from `develop`, runs the privacy check, commits, pushes and opens the PR.

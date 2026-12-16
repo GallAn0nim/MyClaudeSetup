@@ -94,7 +94,7 @@ Its seven `openspec-*` skills (`openspec`, `openspec-explore`, `openspec-propose
 
 ### Skills I turned off
 
-I switch off the skills I never call, so their descriptions stop filling the context of every chat. They are listed under `skillOverrides` in [`settings/settings.json`](settings/settings.json), which matches my `~/.claude/settings.json` (last synced 2026-11-25):
+I switch off the skills I never call, so their descriptions stop filling the context of every chat. They are listed under `skillOverrides` in [`settings/settings.json`](settings/settings.json), which matches my `~/.claude/settings.json` (last synced 2026-12-16):
 
 - **VectorLab UX skills:** all of them, including `ux-audit` and `setup-ui-ux-skills`.
 - **design:** all seven.

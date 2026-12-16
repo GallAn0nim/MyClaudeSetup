@@ -7,7 +7,7 @@ model: opus
 
 # my-brainstorm: research and OpenSpec preparation
 
-This is phase 1 of the user's two-phase workflow. It ends when the work is **ready for development**: approved, validated OpenSpec documents committed in the project. Phase 2 (the development loop) runs later, in a fresh session inside the project folder, and reads only what this phase wrote. So everything that matters must end up in files, not in this chat.
+This is phase 1 of the user's two-phase workflow. It ends when the work is **ready for development**: approved, validated OpenSpec documents committed in the project. Phase 2 (development) runs later, in a fresh session inside the project folder, and reads only what this phase wrote. So everything that matters must end up in files, not in this chat.
 
 Talk to the user in their language. Write every document, commit message and config file in English, because development agents read them.
 
@@ -107,7 +107,7 @@ Write under the single consent from the rules above. If research did not write a
    - **specs/<capability>/spec.md:** every requirement uses `SHALL`/`MUST` and has at least one scenario, including failure scenarios. Scenarios are the acceptance criteria and become tests.
    - **design.md:** every decision lists the alternatives considered and why they were rejected. For a small change keep it short, or skip it if the instructions allow.
    - **tasks.md:** the format from the templates file: stable IDs, and `deps`, `files`, `spec`, `accept` lines under each task. IDs are never renumbered later, because corrections and progress refer to them. The `files` line is what later decides which tasks can run in parallel, so make it concrete.
-3. Size tasks so that one task is a coherent piece one agent can implement and test. In the development loop (`my-development-loop`) up to four developers work in parallel, each taking a whole change or a chain of dependent tasks, so keep dependencies inside a change and keep `files` of independent tasks apart.
+3. Size tasks so that one task is a coherent piece one agent can implement and test. Several agents may work in parallel, each taking a whole change or a chain of dependent tasks, so keep dependencies inside a change and keep `files` of independent tasks apart.
 
 **Roadmap** (when it exists): add or update the entry for this change, with its dependencies.
 
@@ -154,4 +154,4 @@ Report it as a checklist; anything unchecked is said plainly:
 - [ ] `CLAUDE.md`, `.gitignore`, `.claude/settings.json` in place
 - [ ] committed (and GitHub repo created, if wanted)
 
-End with the next step: open a **fresh** session in the project folder and run `/my-development-loop`; it will read `CLAUDE.md`, `docs/` and the change, not this conversation.
+End with the next step: open a **fresh** session in the project folder and implement the change with `/openspec-apply-change`; that session will read `CLAUDE.md`, `docs/` and the change, not this conversation.

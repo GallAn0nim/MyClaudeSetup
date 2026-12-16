@@ -2,7 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
-import { bucketOf, parseTopics, transcript, usdOf } from './brain.ts'
+import { parseTopics, transcript } from './brain.ts'
 
 const VAULT = '/Users/me/Obsidian/SecondBrain'
 const PANE = {
@@ -73,19 +73,25 @@ test('topics parse from a fenced JSON reply', () => {
   expect(parseTopics('```json\n["Nowy projekt", "Autoryzacja w .NET", "nowy projekt"]\n```')).toEqual(['Nowy projekt', 'Autoryzacja w .NET'])
 })
 
-test('output is priced whole, with no thinking split', () => {
-  const b = bucketOf({ input_tokens: 0, output_tokens: 1000, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }, 'claude-opus-5-5')
-  expect(b.thinking).toBe(0)
-  expect(b.output).toBe(1000)
-  expect(Math.round(usdOf(b) * 1e6)).toBe(20_000)
-})
-
-test('the topics tool fills the pane list', async ($, on) => {
+test('topics come only from a press of Refresh', async ($, on) => {
   const w = world()
-  await start($, on, w)
-  await $.tool.call({ tool: 'mcp__second-brain-control__topics', topics: ['Nowy projekt', 'Autoryzacja w .NET'] } as never)
-  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  let forks = 0
+  on('model.fork', () => {
+    forks += 1
+    return { value: { isAnswered: true, text: '["Nowy projekt", "Autoryzacja w .NET"]', usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } } as never
+  })
+  const clock = await start($, on, w)
+  await $.turn.complete({ answer: 'a', durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' } as never)
+  await clock.advance(5000)
+  expect(forks).toBe(0)
+  let ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'topics-refresh' } as never)
+  await clock.settle()
+  await ui.unmount()
+  expect(forks).toBe(1)
+  ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect((await ui.find({ type: 'Text', text: /Autoryzacja/ }))?.text).toBe('Autoryzacja w .NET')
+  expect(await ui.find({ type: 'Text', text: /COST/ })).toBe(undefined)
   await ui.unmount()
 })
 
@@ -111,27 +117,6 @@ test('capture + knowledge sends the Knowledge prompt for the new file', async ($
   expect(w.submits.length).toBe(1)
   expect(w.submits[0]).toContain('[second-brain:knowledge]')
   expect(w.submits[0]).toContain('00-Inbox/')
-})
-
-test('turns in the vault are counted in the cost table', async ($, on) => {
-  const w = world()
-  await start($, on, w)
-  await $.turn.complete({
-    answer: 'a',
-    durationMs: 1,
-    isAborted: false,
-    turnId: 't',
-    reason: 'answer',
-    usage: { input_tokens: 100, output_tokens: 500, cache_read_input_tokens: 10_000, cache_creation_input_tokens: 1000, model: 'claude-opus-5-5' },
-  } as never)
-  let ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: /Chat in the vault/ })).toBe(undefined)
-  await ui.press({ key: 'cost' } as never)
-  await ui.unmount()
-  ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: /Chat in the vault/ })).not.toBe(undefined)
-  expect(await ui.find({ type: 'Text', text: /Thinking/ })).toBe(undefined)
-  await ui.unmount()
 })
 
 test('the brain indicator is red until Claude reads the vault, then green with the report', async ($, on) => {
@@ -162,23 +147,6 @@ test('sanitize sends its prompt in this chat, with no new chat', async ($, on) =
   expect(w.runs.some(r => r[0] === 'open')).toBe(false)
   expect(w.submits.length).toBe(1)
   expect(w.submits[0]).toContain('[second-brain:sanitize]')
-})
-
-test('costs counted under the old Cleanup name move to Sanitize', async ($, on) => {
-  const w = world()
-  const b = bucketOf({ input_tokens: 100, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }, 'claude-opus-5-5')
-  const store = new Map<string, unknown>([['costs-all', { all: { cleanup: b }, since: 0 }]])
-  on('store.get', (_, e) => ({ value: store.get(e.key) }) as never)
-  on('store.set', (_, e) => {
-    store.set(e.key, e.value)
-    return { value: undefined } as never
-  })
-  mock.clock(on, { now: Date.UTC(2026, 10, 11, 12, 0) })
-  engine(on, w)
-  await $.session.start({ cwd: w.cwd, surface: 'desktop', isInteractive: true })
-  const saved = store.get('costs-all') as { all: Record<string, unknown> }
-  expect(saved.all.cleanup).toBe(undefined)
-  expect(saved.all.sanitize).not.toBe(undefined)
 })
 
 test('daily question is sent in this chat with the sb-checkin skill and two notes', async ($, on) => {

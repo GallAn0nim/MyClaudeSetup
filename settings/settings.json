@@ -1,6 +1,6 @@
 {
   "env": {
-    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/mods/agent-info:~/.claude/mods/cache-clock:~/.claude/mods/downsize-browser-screenshot:~/.claude/mods/handoff:~/.claude/mods/mods-panel:~/.claude/mods/privatizer:~/.claude/mods/statsPane:~/.claude/mods/second-brain-control"
+    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/mods/session-overview:~/.claude/mods/second-brain-control"
   },
   "attribution": {
     "commit": "",

@@ -1,6 +1,6 @@
 {
   "name": "second-brain-control",
-  "version": "0.1.0",
-  "description": "Second Brain pane: potential Knowledge topics of this chat, the Inbox, Capture / Capture + Knowledge / Sanitize actions, and what SecondBrain work costs by token type",
+  "version": "0.2.0",
+  "description": "Second Brain pane: potential Knowledge topics of this chat (refreshed on a press), the Inbox, Capture / Capture + Knowledge / Sanitize and check-in actions, and how the vault was used for the current prompt",
   "types": "./types/index.d.ts"
 }

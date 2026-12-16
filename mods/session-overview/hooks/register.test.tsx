@@ -212,6 +212,27 @@ test('a subagent shows its live step and time, then its steps, and a failure', a
   await ui.unmount()
 })
 
+test('every second subagent has a background, except in the terminal', async ($, on) => {
+  const clock = engine(on, world())
+  let n = 0
+  on('agent.spawn', () => ({ agentId: `a${++n}`, model: 'claude-haiku-5-5' }) as never)
+  on('agent.list', () => ({ value: ['a1', 'a2', 'a3'].map(id => ({ id, description: id, type: 'Explore', status: 'running' })) }) as never)
+  await begin($)
+  for (const description of ['a1', 'a2', 'a3']) await $.agent.spawn({ description, subagentType: 'Explore', prompt: 'x' } as never)
+  await clock.settle()
+  for (const surface of ['desktop', 'terminal'] as const) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    const striped: boolean[] = []
+    for (const id of ['a1', 'a2', 'a3']) {
+      const card = (await ui.find({ key: `ag-${id}` } as never)) as unknown as { props: { backgroundColor?: string } } | undefined
+      expect(card).toBeDefined()
+      striped.push(Boolean(card?.props.backgroundColor))
+    }
+    expect(striped).toEqual([false, surface === 'desktop', false])
+    await ui.unmount()
+  }
+})
+
 const call = (tool: string) => ({ tool, action: 'screenshot', tool_use_id: 'tu1' }) as never
 type Shot = { result: { content: Array<{ data?: string; text?: string }> }; context?: string[] }
 

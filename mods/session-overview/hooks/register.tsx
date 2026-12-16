@@ -42,6 +42,8 @@ const GOOD = '#7fb685'
 const WARN = '#d4a24c'
 const BAD = '#e0645c'
 const COLD = '#6f9bd1'
+// Behind every second subagent. See-through grey, so it suits both the light and dark look.
+const STRIPE = '#8080802e'
 
 let ticker: { cancel(): void } | null = null
 let agentTicker: { cancel(): void } | null = null
@@ -323,13 +325,13 @@ export const register: Register = on => {
     const agentTok = agentList.reduce((n, a) => n + a.tokens, 0)
     const agentUsd = agentList.reduce((n, a) => n + a.usd, 0)
 
-    const agentCard = (a: AgentCost) => {
+    const agentCard = (a: AgentCost, i: number) => {
       const isOpen = openAgents.includes(a.id)
       const [mark, color] = a.phase === 'working' ? ['●', ACCENT] : a.phase === 'done' ? ['✓', GOOD] : ['✗', BAD]
       const time = elapsed((a.endedAt || Math.max(now, a.startedAt)) - a.startedAt)
       const live = a.steps[a.steps.length - 1]?.live ?? 'Getting started'
       return (
-        <Box key={`ag-${a.id}`} flexDirection="column" marginBottom={1}>
+        <Box key={`ag-${a.id}`} flexDirection="column" paddingBottom={1} backgroundColor={i % 2 && e.surface !== 'terminal' ? STRIPE : undefined}>
           <Box flexDirection="row" justifyContent="space-between">
             <Text>
               <Text color={color}>{mark}</Text> {cut(a.description, W - 12)}

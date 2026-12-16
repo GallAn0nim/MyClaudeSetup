@@ -7,14 +7,14 @@ model: opus
 
 # my-brainstorm: research and OpenSpec preparation
 
-This is phase 1 of the user's two-phase workflow. It ends when the work is **ready for development**: approved, validated OpenSpec documents committed in the project. Phase 2 (development) runs later, in a fresh session inside the project folder, and reads only what this phase wrote. So everything that matters must end up in files, not in this chat.
+This is phase 1 of the user's two-phase workflow. It ends when the work is **ready for development**: approved, validated OpenSpec documents committed in the project. Phase 2 (`my-development`) runs later, in a fresh session inside the project folder, and reads only what this phase wrote. So everything that matters must end up in files, not in this chat.
 
 Talk to the user in their language. Write every document, commit message and config file in English, because development agents read them.
 
 ## Rules that hold throughout
 
 - **No application code.** Research, documents and project setup only. Reading code is fine and expected.
-- **Don't ask what you can inspect.** Look at the folder, git, the code, `openspec/` and `CLAUDE.md` first; ask only what they cannot tell you.
+- **Don't ask what you can inspect.** Look at the folder, git, the code, `openspec/`, `CLAUDE.md` and `AGENTS.md` first; ask only what they cannot tell you.
 - **Ask in batches, not one by one.** One message per topic block, with a proposed default wherever a sensible one exists, so the user mostly confirms.
 - **Separate facts from guesses.** Keep three kinds of statements apart: confirmed by the user, assumed by you, still open. Agents later treat every `SHALL` as truth, so a guess must never be written as a requirement.
 - **Ponytail is not used in this phase** (the user's decision), so nobody pushes back on scope automatically. Do it yourself: for every proposed feature ask whether the MVP needs it, and record what was cut in the non-goals.
@@ -46,7 +46,7 @@ Folder names in `~/Projects` are PascalCase (`MyLibrary`). If the user says "no 
 
 ### Existing project: usually zero questions
 
-Detect: stack, build/test commands, branches and remote, `CLAUDE.md`, existing `openspec/` (specs, active changes), `docs/roadmap.md`. Show a short summary of what you found so the user can correct it. Ask only if:
+Detect: stack, build/test commands, branches and remote, `CLAUDE.md` and `AGENTS.md`, existing `openspec/` (specs, active changes), `docs/roadmap.md`. Show a short summary of what you found so the user can correct it. Ask only if:
 
 - there is no `openspec/`: "Initialize OpenSpec in this project?" (it writes files into their repo),
 - there are active changes: "A new change, or continue `<name>`?",
@@ -127,7 +127,7 @@ Wait for an explicit approval. Changes go back into the documents, then validate
 
 After approval:
 
-1. **Project `CLAUDE.md`** (template in the templates file): what the project is, stack, build/test/run commands, conventions, and where specs and docs live. In an existing project, never overwrite it: show the proposed additions and apply them on a yes.
+1. **Project `CLAUDE.md`** (template in the templates file): what the project is, stack, build/test/run commands, conventions, where specs and docs live, and that development goes through `my-development`. If the project uses `AGENTS.md`, or will be worked on with other tools, write it there instead; both have equal rank. In an existing project, never overwrite it: show the proposed additions and apply them on a yes.
 2. **`.claude/settings.json`** (new project): enable the plugins phase 2 uses:
    ```json
    { "enabledPlugins": { "ponytail@ponytail": true, "caveman@caveman": true } }
@@ -136,8 +136,8 @@ After approval:
 3. **`.gitignore`:** add the stack-specific entries.
 4. **Commit:**
    - New project: commit on `develop` (`Add initial specification`).
-   - Existing project: hand off to `my-github push`, which branches from `develop`, checks for sensitive data, commits and opens the PR.
-5. **GitHub (new project, if the user wanted it):** confirm once more ("Create private repo `<Name>` on GitHub and push `master` and `develop`?"), then `gh repo create <Name> --private --source . --remote origin`, push both branches over SSH (`git push -u origin master develop`) and verify with `gh repo view --json visibility,defaultBranchRef`. This first push of a brand-new repo is the only time branches are pushed directly; after it, every change goes through `my-github`.
+   - Existing project: hand off to `my-github push`, which branches from `develop`, runs the privacy check, commits and opens the PR.
+5. **GitHub (new project, if the user wanted it):** confirm once more ("Create private repo `<Name>` on GitHub and push `master` and `develop`?"), then run the **Privacy check** of `my-github` on every commit, then `gh repo create <Name> --private --source . --remote origin`, push both branches over SSH (`git push -u origin master develop`) and verify with `gh repo view --json visibility,defaultBranchRef`. This first push of a brand-new repo is the only time branches are pushed directly; after it, every change goes through `my-github`.
 
 ## Definition of ready
 
@@ -151,7 +151,7 @@ Report it as a checklist; anything unchecked is said plainly:
 - [ ] tasks with IDs, dependencies and files
 - [ ] `openspec validate --strict` passes
 - [ ] user approved
-- [ ] `CLAUDE.md`, `.gitignore`, `.claude/settings.json` in place
+- [ ] `CLAUDE.md` or `AGENTS.md`, `.gitignore`, `.claude/settings.json` in place
 - [ ] committed (and GitHub repo created, if wanted)
 
-End with the next step: open a **fresh** session in the project folder and implement the change with `/openspec-apply-change`; that session will read `CLAUDE.md`, `docs/` and the change, not this conversation.
+End with the next step: open a **fresh** session in the project folder and run `/my-development next ticket`; that session will read `CLAUDE.md` or `AGENTS.md`, `docs/` and the change, not this conversation.

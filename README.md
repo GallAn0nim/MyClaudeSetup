@@ -9,14 +9,12 @@ How I work with Claude Code: my modes, skills, mods, statusline, settings and co
 - **Where:** mostly the Claude desktop app, Code tab, on macOS. Sometimes the `claude` CLI in a terminal.
 - **Language:** I chat in Polish (sometimes English). Everything that lands in a repo (code, comments, commits, docs) is English.
 - **Always on in my coding projects:** [Ponytail](#ponytail) (less code, tests on risky logic) and [Caveman](#caveman) (fewer tokens, shorter answers). They are enabled per project with [`settings/project-settings.json`](settings/project-settings.json).
-- **Side panes while I work:** my own [mods](#my-mods) show stats, cost, cache countdown, subagents, the Second Brain pane, and a Mods panel to switch them on and off.
-- **Long chats:** at 300k tokens the `handoff` mod offers a Refresh: a short handoff of the chat that starts a new one.
-- **Waiting for Claude:** during long turns [Corpore Sano](https://github.com/GallAn0nim/CorporeSano) gives me a short workout and [Ipsa Scientia](https://github.com/GallAn0nim/IpsaScientia) shows one true fact.
+- **Side panes while I work:** my two own [mods](#my-mods-files-in-this-repo-mods): Session Overview (context, cost, prompt cache, limits, skills, subagents, shrunk screenshots) and Second Brain.
+- **Long chats:** Session Overview has a **PrepareHandoff** button, highlighted past 300k tokens. Sonnet 5.5 (medium effort) writes a handoff file, and the chat gets a ready line to paste into a new one.
 - **Notes:** an Obsidian vault called SecondBrain. Claude works in it with my six [`sb-*` skills](#my-own-files-in-this-repo) and the `second-brain-control` mod.
 - **Permissions:** auto mode by default (`permissions.defaultMode: "auto"` in [`settings/settings.json`](settings/settings.json)).
 - **Upkeep:** now and then I run `/doctor` (setup health, unused skills) and `/insights` (a report on how I use Claude Code). [`/my-claude-setup update`](skills/my-claude-setup/SKILL.md) syncs my live `~/.claude` into this repo.
 - **Planning before code:** [`/my-brainstorm`](skills/my-brainstorm/SKILL.md) turns an idea into approved [OpenSpec](#openspec) documents (research, proposal, specs, tasks) that agents can build from later. Ponytail is not used in this phase.
-- **Building from the specs:** [`/my-development-loop`](skills/my-development-loop/SKILL.md) runs one bounded iteration: the main session (Opus) orchestrates up to four developer linked sessions (Sonnet 5.5) in their own worktrees, then integrates, gets an independent review, loops fixes back, and ends with one PR into `develop`. It never merges or starts the next iteration.
 - **Long context:** `modelSettings` in [`settings/settings.json`](settings/settings.json) sets `autoCompactWindow` to 1M tokens for every model I use, so auto-compaction waits for the full window.
 - **Git:** feature branch from `develop`, PR into `develop`, no Claude attribution. See [guidance/git-workflow.md](guidance/git-workflow.md). The [`my-github`](skills/my-github/SKILL.md) skill runs this flow.
 
@@ -33,6 +31,8 @@ Source: **[github.com/DietrichGebert/ponytail](https://github.com/DietrichGebert
 | `/ponytail-review` | Review the current diff (bugs, security, untested risky code, what to cut). |
 | `/ponytail-audit` | Same check for the whole repo. |
 | `/ponytail-debt` | Collect deferred `shortcut:` comments into a ledger. |
+| `/ponytail-gain` | Benchmark scoreboard: how much code, cost and time Ponytail saves. |
+| `/ponytail band` | Hide or show the band above the prompt. |
 | `/ponytail-help` | Quick reference. |
 
 My config: `"ledger": false` (in [`settings/settings.json`](settings/settings.json)).
@@ -40,16 +40,18 @@ My config: `"ledger": false` (in [`settings/settings.json`](settings/settings.js
 ### Caveman
 
 Makes the agent say less and read less. Code stays exact.
-Source: **[github.com/JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman)** (I run v4.1.0).
+Source: **[github.com/JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman)** (I run v5.1.0; a few older projects are still on v4.1.0).
 
 | Command | What it does |
 |---|---|
 | `/caveman` | Short caveman voice. **My default mode.** `/caveman status`, `/caveman off`. |
-| `/ultracave`, `/megacave` | Even shorter. |
+| `/ultracave` | Maximum compression: fragments, each fact once. |
+| `/megacave` | Classical Chinese, even fewer characters. |
 | `/caveman-commit` | One-line Conventional Commit. |
 | `/caveman-review` | One finding per line. |
 | `/caveman-compress <file>` | Shrink a memory file like `CLAUDE.md` (keeps a backup). |
 | `/caveman-stats` | Real token usage of this session. |
+| `/caveman-help` | Quick reference. |
 
 ## Skills
 
@@ -59,7 +61,6 @@ Source: **[github.com/JuliusBrussee/caveman](https://github.com/JuliusBrussee/ca
 |---|---|
 | [`my-claude-setup`](skills/my-claude-setup/SKILL.md) | `info`: a short summary of this repo. `update`: syncs settings, mods, skills, statusline and plugin versions from `~/.claude` into the repo, updates this README, then runs `my-github push`. |
 | [`my-brainstorm`](skills/my-brainstorm/SKILL.md) | Phase 1 of my coding workflow, no code: a few setup questions, a new project folder with local git (`master` + `develop`) and OpenSpec, research with `openspec-explore`, then `docs/` (vision, architecture, roadmap) and OpenSpec changes with tasks that list `deps`, `files`, `spec` and `accept`. Validates with `openspec validate --strict`, waits for my approval, commits, and only then creates the private GitHub repo. |
-| [`my-development-loop`](skills/my-development-loop/SKILL.md) | Phase 2 of my coding workflow: one bounded iteration on approved OpenSpec changes. Plans up to four work packages (a whole change or a chain of tasks) that avoid dependencies and shared files, waits for my yes, starts one developer linked session per package (Sonnet 5.5, medium, own worktree), answers their escalations, merges their branches and runs the full tests, gets a fresh reviewer session (Sonnet 5.5, high), sends fixes back to the same developers, updates `tasks.md`, archives finished changes, and opens one PR into `develop` with `my-github push`. Falls back to subagents outside the desktop app. Message formats and briefs in [`references/briefs.md`](skills/my-development-loop/references/briefs.md). |
 | [`my-github`](skills/my-github/SKILL.md) | `push`: feature branch from `develop`, sensitive data check, commit, push, PR into `develop`. `check-pr`: review, build and tests for code changes, fix what I approve, merge on my yes, delete the branch. `release`: PR from `develop` into `master`, merge, sync local branches. |
 | [`sb-search`](skills/sb-search/SKILL.md) | Answers from the SecondBrain vault first: queries `Knowledge.base`, reads the matching notes, cites them with wikilinks, lists gaps. Read-only. |
 | [`sb-add`](skills/sb-add/SKILL.md) | Captures material into `00-Inbox` as is, only when I ask ("dodaj do moich notatek"). |
@@ -86,14 +87,14 @@ Ponytail and Caveman also ship skills; see [Modes](#modes).
 
 ### OpenSpec
 
-Spec-driven development: requirements, changes and tasks as Markdown in `openspec/`, which [`my-brainstorm`](skills/my-brainstorm/SKILL.md) writes and [`my-development-loop`](skills/my-development-loop/SKILL.md) implements.
+Spec-driven development: requirements, changes and tasks as Markdown in `openspec/`, which [`my-brainstorm`](skills/my-brainstorm/SKILL.md) writes and `openspec-apply-change` implements.
 Source: **[github.com/Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)** (I run v2.2.0, installed with npm).
 
 Its seven `openspec-*` skills (`openspec`, `openspec-explore`, `openspec-propose`, `openspec-apply-change`, `openspec-update-change`, `openspec-sync-specs`, `openspec-archive-change`) are installed globally: they live in `~/.agents/skills/` and are symlinked into `~/.claude/skills/`, so they are not copied here. Telemetry is off (`openspec config set telemetry.enabled false`).
 
 ### Skills I turned off
 
-I switch off the skills I never call, so their descriptions stop filling the context of every chat. They are listed under `skillOverrides` in [`settings/settings.json`](settings/settings.json), which matches my `~/.claude/settings.json` (last synced 2026-11-25):
+I switch off the skills I never call, so their descriptions stop filling the context of every chat. They are listed under `skillOverrides` in [`settings/settings.json`](settings/settings.json), which matches my `~/.claude/settings.json` (last synced 2026-12-16):
 
 - **VectorLab UX skills:** all of them, including `ux-audit` and `setup-ui-ux-skills`.
 - **design:** all seven.
@@ -111,18 +112,14 @@ Mods are local Claude Code plugins that change the app's interface (panes, bands
 
 | Mod | What it does |
 |---|---|
-| [`agent-info`](mods/agent-info) | Purple task progress bar above the prompt, and a side pane with one live card per subagent and the chat cost. |
-| [`cache-clock`](mods/cache-clock) | Countdown until the prompt cache goes cold. Optional keep-warm ping with hard caps. |
-| [`downsize-browser-screenshot`](mods/downsize-browser-screenshot) | Shrinks browser screenshots before Claude reads them, keeping click coordinates right. |
-| [`handoff`](mods/handoff) | At 300k tokens offers Refresh: writes a handoff, shows its cost, copies it or starts a new chat with it. Handoffs are deleted after 2 days. |
-| [`mods-panel`](mods/mods-panel) | Mods side pane: turn each mod on or off and put its common commands in the prompt box. |
-| [`privatizer`](mods/privatizer) | `/privatizer` hides emails, phones, money, IBAN, PESEL, cards and secrets on screen for recording. Display only. |
-| [`second-brain-control`](mods/second-brain-control) | `/secondbrain` pane: Knowledge topics of the chat, Inbox, Capture / Sanitize actions, and what vault work costs. |
-| [`statsPane`](mods/statsPane) | `/statspane`: context, the 300k handoff line, skills used, tokens and price, 5-hour and weekly limits, subagent costs. |
+| [`second-brain-control`](mods/second-brain-control) | `/secondbrain` pane: Knowledge topics of the chat (refreshed only when I press Refresh), Capture, Inbox, Sanitize and check-in actions, and how Claude used the vault for the current prompt. |
+| [`session-overview`](mods/session-overview) | `/session-overview` pane: context with the 300k handoff line and PrepareHandoff, tokens and price, prompt cache countdown with keep warm, 5-hour and weekly limits, skills used, and subagents with their live step, time, cost and step list. It also shrinks browser screenshots before Claude reads them, keeping click coordinates right (`/downsize` for options). Handoffs are deleted after 2 days. |
 
-They load in every chat through `CLAUDE_CODE_PLUGIN_DIRS` in [`settings/settings.json`](settings/settings.json). A new mod must be added there **and** to the `MODS` list in [`mods/mods-panel/hooks/register.tsx`](mods/mods-panel/hooks/register.tsx).
+They load in every chat through `CLAUDE_CODE_PLUGIN_DIRS` in [`settings/settings.json`](settings/settings.json). A new mod must be added there.
 
 ### My mods published as their own repos (links only)
+
+A curiosity: I wrote these two, but I don't use them right now, so they are not part of the setup below.
 
 | Mod | What it does | Source |
 |---|---|---|
@@ -161,8 +158,6 @@ statusline/      combined statusline script
    /plugin install ponytail@ponytail
    /plugin marketplace add JuliusBrussee/caveman
    /plugin install caveman@caveman
-   /plugin install corpore-sano --marketplace GallAn0nim/CorporeSano
-   /plugin install ipsa-scientia --marketplace GallAn0nim/IpsaScientia
    ```
 
 2. Copy my own files into `~/.claude` (plain copies, not symlinks; `/my-claude-setup update` brings changes back here):

@@ -1,20 +1,17 @@
 import type { EngineInterface, RenderInput } from 'claude-code'
 
-import type { BrainStep, BrainUse, Category } from '../types'
-import { EMPTY, ago, tok, total, usd, usdOf } from './brain.ts'
+import type { BrainStep, BrainUse } from '../types'
+import { ago } from './brain.ts'
 
-// The pane, drawn in the Stats mod's look: dim uppercase headings, label-left value-right rows,
+// The pane, drawn in Session Overview's look: dim uppercase headings, label-left value-right rows,
 // muted tones, a terracotta accent.
 
 const S_TOPICS = { plugin: 'second-brain-control', key: 'topics' } as const
 const S_INBOX = { plugin: 'second-brain-control', key: 'inbox' } as const
-const S_COSTS = { plugin: 'second-brain-control', key: 'costs' } as const
-const S_COSTVIEW = { plugin: 'second-brain-control', key: 'costView' } as const
 const S_NOTE = { plugin: 'second-brain-control', key: 'note' } as const
 const S_VAULT = { plugin: 'second-brain-control', key: 'vault' } as const
 const S_BRAIN = { plugin: 'second-brain-control', key: 'brain' } as const
 const S_BRAINOPEN = { plugin: 'second-brain-control', key: 'brainOpen' } as const
-const S_COSTOPEN = { plugin: 'second-brain-control', key: 'costOpen' } as const
 const S_TOPICSOPEN = { plugin: 'second-brain-control', key: 'topicsOpen' } as const
 const S_INBOXOPEN = { plugin: 'second-brain-control', key: 'inboxOpen' } as const
 const S_FOLDED = { plugin: 'second-brain-control', key: 'folded' } as const
@@ -23,16 +20,6 @@ const GOOD = '#7fb685'
 const WARN = '#d4a24c'
 const BAD = '#e0645c'
 const SHOW_INBOX = 8
-
-const CAT_LABEL: Record<Category, string> = {
-  chat: 'Chat in the vault',
-  knowledge: 'Making Knowledge',
-  sanitize: 'Sanitize',
-  daily: 'Daily question',
-  random: 'Random topic',
-  topics: 'Topic refresh',
-  subagents: 'Subagents',
-}
 
 const cut = (t: string, n: number) => (n <= 0 ? '' : t.length > n ? `${t.slice(0, Math.max(0, n - 1))}…` : t)
 
@@ -110,13 +97,10 @@ export async function renderPane($: EngineInterface, e: RenderInput) {
   const noop = () => undefined
   const list = (await $.state.get(S_TOPICS)).value ?? []
   const inbox = (await $.state.get(S_INBOX)).value ?? []
-  const costs = (await $.state.get(S_COSTS)).value ?? { session: {}, all: {}, since: 0 }
-  const view = (await $.state.get(S_COSTVIEW)).value ?? 'session'
   const msg = (await $.state.get(S_NOTE)).value ?? ''
   const vault = (await $.state.get(S_VAULT)).value ?? ''
   const brain = (await $.state.get(S_BRAIN)).value ?? { prompt: '', steps: [], report: null }
   const open = (await $.state.get(S_BRAINOPEN)).value !== false
-  const costOpen = (await $.state.get(S_COSTOPEN)).value !== false
   const topicsOpen = (await $.state.get(S_TOPICSOPEN)).value !== false
   const inboxOpen = (await $.state.get(S_INBOXOPEN)).value !== false
   const folded = (await $.state.get(S_FOLDED)).value ?? []
@@ -124,14 +108,6 @@ export async function renderPane($: EngineInterface, e: RenderInput) {
   const now = await $.clock.now()
   const W = Math.max(30, ((e.props as { bodyColumns?: number }).bodyColumns ?? 40) - 1)
 
-  const head = (t: string, right?: string) => (
-    <Box marginTop={1} flexDirection="row" justifyContent="space-between">
-      <Text bold dimColor>
-        {t.toUpperCase()}
-      </Text>
-      {right ? <Text dimColor>{right}</Text> : null}
-    </Box>
-  )
   /** A heading that folds its section: press to show or hide it. */
   const fold = (key: string, t: string, isOpen: boolean, right?: string) => (
     <Box marginTop={1} flexDirection="row" justifyContent="space-between">
@@ -141,13 +117,6 @@ export async function renderPane($: EngineInterface, e: RenderInput) {
       {right ? <Text dimColor>{right}</Text> : null}
     </Box>
   )
-  const row = (key: string, left: string, right: string, dim = false) => (
-    <Box key={key} flexDirection="row" justifyContent="space-between">
-      <Text dimColor={dim}>{cut(left, Math.max(4, W - right.length - 1))}</Text>
-      <Text dimColor={dim}>{right}</Text>
-    </Box>
-  )
-
   // ---- status (last) ----
   const st = brainStatus(brain)
   // The flow's natural size, passed explicitly so the host does not shrink it to a thumbnail.
@@ -200,11 +169,6 @@ export async function renderPane($: EngineInterface, e: RenderInput) {
     </Box>
   )
 
-  // ---- cost ----
-  const bs = view === 'all' ? costs.all : costs.session
-  const sum = total(bs)
-  const cats = (Object.keys(CAT_LABEL) as Category[]).filter(c => (bs[c]?.turns ?? 0) > 0)
-
   return (
     <Box flexDirection="column" width={W}>
       {!vault ? <Text color={WARN}>Vault not found. Set it with /secondbrain vault &lt;path&gt;.</Text> : null}
@@ -212,7 +176,7 @@ export async function renderPane($: EngineInterface, e: RenderInput) {
       {fold('topics-toggle', 'Potential topics', topicsOpen, list.length ? String(list.length) : undefined)}
       {!topicsOpen ? null : (
       <Box flexDirection="column">
-      {list.length === 0 ? <Text dimColor wrap="wrap">None yet. They refresh by themselves after each answer.</Text> : null}
+      {list.length === 0 ? <Text dimColor wrap="wrap">None yet. Press Refresh to look for them in this chat.</Text> : null}
       <Box flexDirection="column" marginTop={list.length ? 1 : 0}>
         {list.map((t, i) => (
           <Box key={`t${i}`} flexDirection="row" gap={1} marginBottom={i < list.length - 1 ? 1 : 0}>
@@ -227,7 +191,7 @@ export async function renderPane($: EngineInterface, e: RenderInput) {
       </Box>
       <Box flexDirection="row" gap={2} marginTop={list.length ? 1 : 0}>
         <Button key="topics-refresh" plain onPress={noop}>
-          <Text dimColor>↻ Refresh now</Text>
+          <Text dimColor>↻ Refresh</Text>
         </Button>
         {list.length ? (
           <Button key="topics-clear" plain onPress={noop}>
@@ -273,36 +237,6 @@ export async function renderPane($: EngineInterface, e: RenderInput) {
         <Button key="daily" label="Daily question" variant="secondary" onPress={noop} />
         <Button key="random" label="Random topic" variant="secondary" onPress={noop} />
       </Box>}
-
-      <Box marginTop={1} flexDirection="row" justifyContent="space-between">
-        <Button key="cost" plain onPress={noop}>
-          <Text bold dimColor>{`${costOpen ? '▾' : '▸'} COST`}</Text>
-        </Button>
-        <Text dimColor>{`${view === 'all' ? 'all time' : 'this chat'} · `}<Text>{usd(usdOf(sum))}</Text></Text>
-      </Box>
-      {!costOpen ? null : cats.length === 0 ? (
-        <Text dimColor wrap="wrap">
-          Nothing counted yet. Turns count while the chat runs in the vault or an action runs.
-        </Text>
-      ) : (
-        <Box flexDirection="column">
-          {row('in', 'Input', `${tok(sum.input)} · ${usd(sum.usdInput)}`)}
-          {row('cr', 'Cache read', `${tok(sum.cacheRead)} · ${usd(sum.usdRead)}`)}
-          {row('cw', 'Cache write', `${tok(sum.cacheWrite)} · ${usd(sum.usdWrite)}`)}
-          {row('out', 'Output', `${tok(sum.output + sum.thinking)} · ${usd(sum.usdOutput + sum.usdThinking)}`)}
-          <Box marginTop={1} flexDirection="column">
-            {cats.map(c => {
-              const b = bs[c] ?? EMPTY
-              return row(`c-${c}`, CAT_LABEL[c], `${b.turns} turn${b.turns === 1 ? '' : 's'} · ${usd(usdOf(b))}`, true)
-            })}
-          </Box>
-        </Box>
-      )}
-      {costOpen ? (
-        <Button key="cost-view" plain onPress={noop}>
-          <Text dimColor>{view === 'all' ? '⇄ Show this chat' : '⇄ Show all time'}</Text>
-        </Button>
-      ) : null}
 
       {fold('status-toggle', 'Status', !hidden('status'))}
       {hidden('status') ? null : status}

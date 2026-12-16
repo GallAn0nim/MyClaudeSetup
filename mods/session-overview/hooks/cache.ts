@@ -260,7 +260,8 @@ async function restart($: EngineInterface) {
   const now = await $.clock.now()
   const { context } = await $.session.usage()
   await detect($).catch(() => undefined)
-  await setClock($, { lastEnd: now, ...ttl(), tokens: context.tokens ?? 0, now, isWorking: false })
+  // A queued message may have started the next turn while this one was being recorded.
+  await setClock($, { lastEnd: now, ...ttl(), tokens: context.tokens ?? 0, now, isWorking: workingSince !== 0 })
 }
 
 // Runs every second, but writes (and so redraws) only when the shown time changes.

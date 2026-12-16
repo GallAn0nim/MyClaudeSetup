@@ -1,15 +1,14 @@
-import type { EngineInterface, ModelUsage, SessionMessage } from 'claude-code'
+import type { EngineInterface, SessionMessage } from 'claude-code'
 
-import type { Bucket, Buckets, Category, Costs, InboxItem } from '../types'
+import type { InboxItem } from '../types'
 
-// The vault, the Inbox, captures, the prompts the actions send, and the cost ledger.
+// The vault, the Inbox, captures, and the prompts the actions send.
 
 const S_INBOX = { plugin: 'second-brain-control', key: 'inbox' } as const
-const S_COSTS = { plugin: 'second-brain-control', key: 'costs' } as const
 
 export const env = { home: '', vault: '', sid: '', cwd: '' }
 export const INBOX = '00-Inbox'
-/** Prompts the actions send carry this, so the ledger knows what the turns were for. */
+/** Prompts the actions send carry this, so the sb-* skills know they came from the pane. */
 export type Marked = 'knowledge' | 'sanitize' | 'daily' | 'random'
 export const MARK = (c: Marked) => `[second-brain:${c}]`
 
@@ -168,76 +167,7 @@ export function sanitizePrompt() {
   return `${MARK('sanitize')} Run the sb-sanitize skill for my SecondBrain (${env.vault}).`
 }
 
-// ---------- costs ----------
-
-type Price = { input: number; output: number; read: number }
-// US dollars per million tokens, the same table as the Stats mod. Cache writes are 1.25x input.
-const PRICES: [RegExp, Price][] = [
-  [/fable.?5.?2|mythos.?5.?2/i, { input: 8, output: 40, read: 0.2 }],
-  [/fable|mythos/i, { input: 10, output: 50, read: 1 }],
-  [/opus.?5.?5/i, { input: 4, output: 20, read: 0.2 }],
-  [/opus/i, { input: 5, output: 25, read: 0.5 }],
-  [/sonnet.?5.?5/i, { input: 2, output: 10, read: 0.1 }],
-  [/sonnet.?5/i, { input: 2, output: 10, read: 0.2 }],
-  [/sonnet/i, { input: 3, output: 15, read: 0.3 }],
-  [/haiku.?5.?5/i, { input: 0.1, output: 0.5, read: 0.01 }],
-  [/haiku/i, { input: 1, output: 5, read: 0.1 }],
-]
-const DEFAULT_PRICE: Price = { input: 4, output: 20, read: 0.2 }
-export const priceOf = (model: string): Price => PRICES.find(([re]) => re.test(model))?.[1] ?? DEFAULT_PRICE
-
-export const EMPTY: Bucket = { turns: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0, thinking: 0, usdInput: 0, usdRead: 0, usdWrite: 0, usdOutput: 0, usdThinking: 0 }
-export const usdOf = (b: Bucket) => b.usdInput + b.usdRead + b.usdWrite + b.usdOutput + b.usdThinking
-
-/** One call's usage as a bucket. Thinking is not split out: it is billed as output. */
-export function bucketOf(u: ModelUsage, model: string): Bucket {
-  const p = priceOf(model)
-  return {
-    turns: 1,
-    input: u.input_tokens,
-    cacheRead: u.cache_read_input_tokens,
-    cacheWrite: u.cache_creation_input_tokens,
-    output: u.output_tokens,
-    thinking: 0,
-    usdInput: (u.input_tokens * p.input) / 1e6,
-    usdRead: (u.cache_read_input_tokens * p.read) / 1e6,
-    usdWrite: (u.cache_creation_input_tokens * p.input * 1.25) / 1e6,
-    usdOutput: (u.output_tokens * p.output) / 1e6,
-    usdThinking: 0,
-  }
-}
-
-export function addBucket(a: Bucket | undefined, b: Bucket): Bucket {
-  const x = a ?? EMPTY
-  const out = { ...x }
-  for (const k of Object.keys(EMPTY) as (keyof Bucket)[]) out[k] = x[k] + b[k]
-  return out
-}
-
-export function total(bs: Buckets): Bucket {
-  return Object.values(bs).reduce<Bucket>((acc, b) => addBucket(acc, b ?? EMPTY), { ...EMPTY })
-}
-
-let chain: Promise<unknown> = Promise.resolve()
-/** Adds a call to this chat's and the all-time ledger, one at a time, the all-time one kept in the store. */
-export function record($: EngineInterface, cat: Category, b: Bucket) {
-  const run = chain.then(async () => {
-    const now = await $.clock.now()
-    const c: Costs = (await $.state.get(S_COSTS)).value ?? { session: {}, all: {}, since: now }
-    const next: Costs = { ...c, session: { ...c.session, [cat]: addBucket(c.session[cat], b) }, all: { ...c.all, [cat]: addBucket(c.all[cat], b) } }
-    await $.state.set(S_COSTS, next)
-    await $.store.set('costs-all', { all: next.all, since: next.since }).catch(() => undefined)
-    if (env.sid) await $.store.set(`costs:${env.sid}`, next.session).catch(() => undefined)
-  })
-  chain = run.catch(() => undefined)
-  return run
-}
-
 // ---------- formatting ----------
-
-export const tok = (n: number) =>
-  n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2)}M` : n >= 10_000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(Math.round(n))
-export const usd = (n: number) => (n >= 100 ? `$${n.toFixed(0)}` : n >= 0.995 ? `$${n.toFixed(2)}` : n >= 0.01 ? `$${n.toFixed(3)}` : n > 0 ? '<$0.01' : '$0')
 
 /** "3m", "5h", "2d" ago. */
 export function ago(ms: number, now: number) {

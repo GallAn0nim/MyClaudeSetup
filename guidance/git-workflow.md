@@ -1,13 +1,15 @@
 # Git workflow
 
-"Branch out, commit, push and do a PR" always means the steps below. The [`my-github`](../skills/my-github/SKILL.md) skill runs them: `/my-github push`, `/my-github check-pr`, `/my-github release`.
+"Branch out, commit, push and do a PR" always means the steps below. The [`my-github`](../skills/my-github/SKILL.md) skill runs them: `/my-github commit`, `/my-github push`, `/my-github check-pr`, `/my-github release`. [`my-development`](../skills/my-development/SKILL.md) calls it for every ticket.
 
 1. `git fetch`, then branch from **`develop`**, never from `master`:
    `git switch -c features/<Name> origin/develop`
 2. Name: `features/<Name>`. PascalCase (`features/AddDockerSupport`) is my default; some repos use kebab-case (`features/add-docker-support`). Follow what the repo already does.
-3. Commit there, push, open the PR with **base `develop`**: `gh pr create --base develop`.
+3. Commit there, after a privacy check (secrets, personal data, local paths). Before a push, every unpushed commit is checked again. Then push and open the PR with **base `develop`**: `gh pr create --base develop`.
 4. `master` is the release branch. Work lands in `develop` first; a release is a PR from `develop` into `master`.
 5. After the PR is merged, delete the feature branch (remote and local).
+6. A project can also have local git only. The branches stay the same, with local merges (`--no-ff`) instead of PRs. `/my-github setup` creates git and, if I want it, a private GitHub repo.
+7. A repo becomes public only with `/my-github make-public`, which first checks the whole history. `/my-github make-private` reverses the visibility, not the copies people already have.
 
 No `Co-Authored-By` lines and no Claude attribution in commits or PRs (set in `settings/settings.json`: `includeCoAuthoredBy: false`, empty `attribution`).
 

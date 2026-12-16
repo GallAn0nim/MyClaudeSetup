@@ -8,7 +8,7 @@ Keep each document as short as its content allows. Sections without content are 
 - `openspec/config.yaml`
 - `tasks.md` format
 - Approval summary
-- Project `CLAUDE.md`
+- Project `CLAUDE.md` or `AGENTS.md`
 - Base `.gitignore`
 
 ## docs/vision.md
@@ -84,7 +84,7 @@ context: |
   <Project name>: <one sentence>.
   Stack: <stack>.
   Project-wide vision, architecture and roadmap: docs/.
-  Coding conventions: CLAUDE.md.
+  Coding conventions: <CLAUDE.md or AGENTS.md>.
 
 rules:
   proposal:
@@ -158,7 +158,7 @@ Files: docs/…, openspec/changes/<name>/…
 Approve, or tell me what to change.
 ```
 
-## Project CLAUDE.md
+## Project CLAUDE.md or AGENTS.md
 
 ```markdown
 # <Project name>
@@ -180,6 +180,8 @@ Approve, or tell me what to change.
 - Requirements and tasks: `openspec/` (active changes in `openspec/changes/`).
 - Vision, architecture, roadmap: `docs/`.
 - Implement only what an approved OpenSpec change describes; do not change requirements to fit the code.
+- Development goes through the `my-development` skill, one ticket at a time.
+- `tasks.md`, specs, the roadmap and the architecture docs are updated after the code is merged into `develop`, not during implementation.
 
 ## Git
 `develop` is the integration branch; work in feature branches and open PRs into `develop`.

@@ -44,7 +44,7 @@ test('the pane draws context, limits, price, turns, skills and agents on every s
 
 const TURN = { answer: 'hi', durationMs: 10, isAborted: false, turnId: 't1', reason: 'answer' } as const
 
-type World = { tokens: number; files: Map<string, string>; asks: { model: string; effort?: string; prompt: string }[]; rows: string[]; forks: number; sipsFail?: boolean }
+type World = { tokens: number; files: Map<string, string>; asks: { model: string; effort?: string; prompt: string }[]; rows: string[]; forks: number; sipsFail?: boolean; gate?: Promise<void> }
 const world = (over: Partial<World> = {}): World => ({ tokens: 320_000, files: new Map(), asks: [], rows: [], forks: 0, ...over })
 
 function engine(on: On, w: World) {
@@ -55,7 +55,10 @@ function engine(on: On, w: World) {
   on('session.id', () => ({ value: 'sid-1' }))
   on('session.cwd', () => ({ value: '/Users/me/work' }))
   on('env.get', () => ({ value: '/Users/me' }))
-  on('session.usage', () => ({ value: { startedAt: 0, context: { tokens: w.tokens, window: 1_000_000 }, rateLimits: [], cost: { usd: 1 } } }) as never)
+  on('session.usage', async () => {
+    await w.gate
+    return { value: { startedAt: 0, context: { tokens: w.tokens, window: 1_000_000 }, rateLimits: [], cost: { usd: 1 } } } as never
+  })
   on('session.messages', () => ({ value: [{ role: 'user', text: 'Please build the thing', toolUses: [] }, { role: 'assistant', text: 'Built it.', toolUses: [{ tool: 'Bash', input: { command: 'make' }, text: 'exit 2', isError: true }] }] }) as never)
   on('session.append', (_, e, next) => {
     const c = e.message.content
@@ -82,7 +85,7 @@ function engine(on: On, w: World) {
     w.forks += 1
     return { value: { isAnswered: true, text: 'ok', usage: { input_tokens: 5, output_tokens: 1, cache_read_input_tokens: 150_000, cache_creation_input_tokens: 0 } } } as never
   })
-  on('turn.start', () => ({}) as never)
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
   on('turn.complete', () => ({ text: '' }))
   on('prompt.submit', (_, e) => ({ text: e.text }) as never)
   on('ui.open', () => ({ value: { isPlaced: true } }))
@@ -142,6 +145,25 @@ test('the cache counts down in the pane, then shows cold', async ($, on) => {
   ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: /^cold · 1 min ago/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /re-writes 320k/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a queued message that starts at once keeps the cache in use', async ($, on) => {
+  const w = world()
+  const clock = engine(on, w)
+  await begin($)
+  await $.turn.complete(TURN as never)
+  await clock.settle()
+  // Reading the usage takes a moment, so the next turn starts before the last one is recorded.
+  let open = () => {}
+  w.gate = new Promise<void>(r => (open = r))
+  await $.turn.complete(TURN as never)
+  await $.turn.start({ text: 'queued', turnId: 't2' } as never)
+  open()
+  await clock.settle()
+  await clock.advance(6 * 60_000)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /^in use$/ })).toBeDefined()
   await ui.unmount()
 })
 

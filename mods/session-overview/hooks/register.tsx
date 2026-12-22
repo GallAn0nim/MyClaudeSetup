@@ -2,7 +2,7 @@ import { atom, read } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { AgentCost, Detail, Shot, SkillUse, Snapshot, Tokens } from '../types'
-import { ago, cachePrompt, cacheTurnEnd, cacheTurnStart, leftLabel, ONE_HOUR, short, startCache, toggleWarm, warmLine } from './cache'
+import { ago, cachePrompt, cacheToolEnd, cacheTurnEnd, cacheTurnStart, leftLabel, ONE_HOUR, short, startCache, toggleWarm, warmLine } from './cache'
 import { downsize, downsizeCommand, startDownsize } from './downsize'
 import { describeStep } from './steps'
 import { addAgent, cleanThumbs, noteAgentStep, noteAgentTurn, noteMainTurn, noteShots, noteSkill, pollAgents, readDetail, readUsage, setHome } from './track'
@@ -177,6 +177,7 @@ export const register: Register = on => {
   on('tool.call', async ($, e, next) => {
     if (e.agentId) safe(noteAgentStep($, e.agentId, describeStep(e.tool, e as unknown as Record<string, unknown>)))
     const r = await next(e)
+    if (!e.agentId) safe(cacheToolEnd($))
     const small = await downsize($, e.tool, e as unknown as Record<string, unknown>, r as Parameters<typeof downsize>[3])
     if (!small) return r
     safe(noteShots($, e.tool_use_id, e.tool, small.shots))
@@ -258,8 +259,8 @@ export const register: Register = on => {
 
     // ---- prompt cache ----
     const cacheRows = () => {
-      if (!cache?.lastEnd) return row('cache', 'Prompt cache', 'after the first reply', true)
-      const left = cache.lastEnd + cache.ttlMs - cache.now
+      if (!cache?.lastUse) return row('cache', 'Prompt cache', 'after the first reply', true)
+      const left = cache.lastUse + cache.ttlMs - cache.now
       const length = cache.ttlSource === 'detected' ? (cache.ttlMs === ONE_HOUR ? '1 h' : '5 min') : '5 min?'
       const isWarm = cache.isWorking || left > 0
       const color = cache.isWorking ? GOOD : left <= 0 ? COLD : left <= 60_000 ? BAD : left < cache.ttlMs / 2 ? WARN : GOOD

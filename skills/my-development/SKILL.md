@@ -49,7 +49,7 @@ Talk to the user in their language. Code, commits, branch names, PR text and pro
 ## Step 1: start
 
 1. **Git.** Required. If it is missing, run `my-github setup`, which asks its one question. If the user says no, stop.
-2. **Tools.** Expected: Opus 5.5 with medium effort or higher, Ponytail on, Caveman on.
+2. **Tools.** Expected: Opus 5.6 or a newer Opus, medium effort or higher, Ponytail on.
    - Model and effort: `mcp__ccd_session_mgmt__get_session` with `"self"` where that tool exists, else what you know about this session.
    - Plugins: `enabledPlugins` in the project's `.claude/settings.json` and `settings.local.json` and in `~/.claude/settings.json`, and whether the user switched one off in this session.
 
@@ -112,7 +112,7 @@ If no subagent can be started, do the review yourself and say in the report that
 
 ## Step 7: full tests, PR and report
 
-1. **Full test suite, once,** on the final commit, with everything the project calls its full check (lint, formatting, end-to-end tests). Remember the commit: it is the one that was reviewed and tested.
+1. **Full test suite, once,** on the final commit, with everything the project calls its full check (lint, formatting, end-to-end tests). Push only when every one of them has finished and passed on that commit: check the exit code of each, not only of the last or longest one. Remember the commit: it is the one that was reviewed and tested.
 2. **`my-github push`:** opens or updates the PR into `develop`.
 3. **`my-github check-pr`:** tell it which commit was reviewed and fully tested, so it does not repeat that for the same commit. It asks whether the project is no worse after the merge. It fixes justified findings itself, in at most 2 rounds shared with this step's test failures. A fix makes a new commit, so the full tests run again.
 4. **App for the user,** when the change is visible in the UI: rebuild and start it with the project's own command, and check that it answers. If starting it would change real data (a database migration, an import), say so and ask first. Never stop programs you did not start.

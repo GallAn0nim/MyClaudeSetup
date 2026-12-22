@@ -12,12 +12,6 @@
     "command": "bash \"$HOME/.claude/statusline-combined.sh\""
   },
   "extraKnownMarketplaces": {
-    "caveman": {
-      "source": {
-        "source": "github",
-        "repo": "juliusbrussee/caveman"
-      }
-    },
     "ponytail": {
       "source": {
         "source": "github",
@@ -83,6 +77,12 @@
     "defaultMode": "auto"
   },
   "modelSettings": {
+    "claude-opus-5-6": {
+      "autoCompactWindow": 398000
+    },
+    "claude-sonnet-5-6": {
+      "autoCompactWindow": 398000
+    },
     "claude-opus-5-5": {
       "autoCompactWindow": 1000000
     },

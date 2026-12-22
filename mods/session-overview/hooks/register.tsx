@@ -4,15 +4,13 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { AgentCost, Detail, Shot, SkillUse, Snapshot, Tokens } from '../types'
 import { ago, cachePrompt, cacheTurnEnd, cacheTurnStart, leftLabel, ONE_HOUR, short, startCache, toggleWarm, warmLine } from './cache'
 import { downsize, downsizeCommand, startDownsize } from './downsize'
-import { copyLine, HANDOFF_AT, prepareHandoff, startHandoff } from './handoff'
 import { describeStep } from './steps'
 import { addAgent, cleanThumbs, noteAgentStep, noteAgentTurn, noteMainTurn, noteShots, noteSkill, pollAgents, readDetail, readUsage, setHome } from './track'
 import { at, bar, barSvg, cut, elapsed, span, thumbSvg, tok, usd } from './util'
 
 // Session Overview: one side pane with this chat's numbers. Context (press it for the /context
-// breakdown) against the 300k handoff line, with PrepareHandoff; tokens, price and
-// the prompt cache's countdown with keep warm; the 5-hour and weekly limits; skills used;
-// subagent costs; and the browser screenshots this mod shrinks, with what that saved.
+// breakdown) with a mark where it compacts and how often it did; tokens, price and the prompt
+// cache's countdown with keep warm; the 5-hour and weekly limits; skills used; subagent costs; and the browser screenshots this mod shrinks, with what that saved.
 
 const PANE = 'session-overview'
 // State refs and atoms are written out in each file that uses them (the engine lists state per
@@ -31,7 +29,7 @@ const OPENAGENTS = { plugin: 'session-overview', key: 'openAgents' } as const
 const SHOWN = { plugin: 'session-overview', key: 'shown' } as const
 const CACHE = { plugin: 'session-overview', key: 'cache' } as const
 const WARM = { plugin: 'session-overview', key: 'warm' } as const
-const HANDOFF = { plugin: 'session-overview', key: 'handoff' } as const
+const COMPACTED = { plugin: 'session-overview', key: 'compacted' } as const
 const TITLE = 'Session Overview'
 const TICK_MS = 30_000
 const AGENTS_MS = 2_000
@@ -72,6 +70,13 @@ async function toggleSteps($: EngineInterface, id: string) {
   await $.state.set(OPENAGENTS, cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id])
 }
 
+/** Kept with the chat, so the count is still there after a resume. */
+async function noteCompaction($: EngineInterface) {
+  const { value = 0 } = await $.state.get(COMPACTED)
+  await $.state.set(COMPACTED, value + 1, { lasts: 'transcript' })
+  await readUsage($)
+}
+
 async function toggleDetail($: EngineInterface) {
   const { value: open = false } = await $.state.get(OPEN)
   await $.state.set(OPEN, !open)
@@ -90,7 +95,6 @@ export const register: Register = on => {
     })
     await startDownsize($)
     safe(startCache($))
-    safe(startHandoff($))
     safe(readUsage($))
     safe(cleanThumbs($))
     ticker?.cancel()
@@ -124,10 +128,17 @@ export const register: Register = on => {
   on('session.measure', async ($, e, next) => {
     const r = await next(e)
     safe(readUsage($))
-    const { value: open = false } = await $.state.get(OPEN)
-    if (open) safe(readDetail($))
+    // Also while the breakdown is shut: the compaction mark comes from it and moves with the model.
+    safe(readDetail($))
     return r
   })
+
+  // A `precompute` only prepares a summary, and a subagent's compaction is not this chat's.
+  on('session.compact', async ($, e, next) => {
+    const r = await next(e)
+    if (e.trigger !== 'precompute' && !e.agentId && r.skip === undefined) safe(noteCompaction($))
+    return r
+  }).catch(($, e, next) => next(e))
 
   on('skill.prompt', async ($, e, next) => {
     safe(noteSkill($, e.skill))
@@ -185,7 +196,7 @@ export const register: Register = on => {
     const { value: now = Date.now() } = await $.state.get(NOW)
     const { value: cache = null } = await $.state.get(CACHE)
     const { value: warm = null } = await $.state.get(WARM)
-    const { value: hand = null } = await $.state.get(HANDOFF)
+    const { value: compacted = 0 } = await $.state.get(COMPACTED)
     const skillList = await read($, skills)
     const tk = await read($, tokens)
     const agentList = await read($, agents)
@@ -238,36 +249,12 @@ export const register: Register = on => {
     )
 
     // ---- context ----
-    const handoff = HANDOFF_AT
     const ctx = snap.tokens ?? 0
     const win = snap.window || 1
     const ctxPct = Math.round((ctx / win) * 100)
-    const ctxColor = ctx >= handoff ? BAD : ctx >= handoff * 0.8 ? WARN : ACCENT
-    const toHandoff = handoff - ctx
-
-    // The button writes a handoff at any time, and stands out past the line; the result stays until the next one.
-    const handoffRows = () => {
-      const isBusy = hand?.phase === 'working'
-      return (
-        <Box flexDirection="column" marginTop={1}>
-          {hand?.phase === 'ready' ? (
-            <Box flexDirection="column">
-              <Text color={GOOD}>✓ Handoff ready. Paste this into a new chat:</Text>
-              <Text wrap="wrap">{hand.line}</Text>
-              <Text dimColor wrap="wrap">{`${hand.detail} · file deleted after 2 days`}</Text>
-            </Box>
-          ) : null}
-          {hand?.phase === 'failed' ? <Text color={BAD} wrap="wrap">{`Handoff failed: ${hand.detail}`}</Text> : null}
-          {isBusy ? <Text color={ACCENT}>Preparing the handoff with Sonnet 5.5…</Text> : null}
-          <Box flexDirection="row" gap={1}>
-            {hand?.phase === 'ready' ? <Button key="handoff-copy" label="Copy line" variant="primary" onPress={() => safe(copyLine($, hand.line, e.surface))} /> : null}
-            {!isBusy ? (
-              <Button key="handoff-prepare" label="PrepareHandoff" variant={toHandoff > 0 || hand?.phase === 'ready' ? 'secondary' : 'primary'} onPress={() => safe(prepareHandoff($))} />
-            ) : null}
-          </Box>
-        </Box>
-      )
-    }
+    const compactAt = detail?.autoCompactAt ?? null
+    // Amber once the chat is close to compacting.
+    const ctxColor = ctx >= (compactAt ?? win) * 0.8 ? WARN : ACCENT
 
     // ---- prompt cache ----
     const cacheRows = () => {
@@ -404,16 +391,16 @@ export const register: Register = on => {
               )}
           </Text>
         </Box>
-        {meter('ctx-bar', ctx / Math.max(win, handoff), ctxColor, handoff / Math.max(win, handoff))}
-        <Box flexDirection="row" justifyContent="space-between">
-          <Text dimColor>
-            <Text color={BAD}>│</Text> Handoff at {tok(handoff)}
-          </Text>
-          <Text color={toHandoff <= 0 ? BAD : undefined} dimColor={toHandoff > 0}>
-            {toHandoff > 0 ? `${tok(toHandoff)} to go` : `${tok(-toHandoff)} past`}
-          </Text>
-        </Box>
-        {handoffRows()}
+        {meter('ctx-bar', ctx / win, ctxColor, compactAt === null ? undefined : compactAt / win)}
+        {compactAt === null ? null : (
+          <Box flexDirection="row" justifyContent="space-between">
+            <Text dimColor>
+              <Text color={BAD}>│</Text> Compacts at {tok(compactAt)}
+            </Text>
+            <Text dimColor>{`${tok(Math.max(0, compactAt - ctx))} to go`}</Text>
+          </Box>
+        )}
+        {row('compacted', 'Compacted', compacted ? `${compacted}×` : 'not yet', true)}
         {open && (detail ? detailRows(detail) : <Text dimColor>Measuring…</Text>)}
 
         {head('session', 'Session')}

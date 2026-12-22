@@ -2,14 +2,14 @@
 
 type Price = { input: number; output: number; read: number }
 
-// US dollars per million tokens (Anthropic first-party rates, cached 2026-11-03).
+// US dollars per million tokens (Anthropic first-party rates, checked 2026-12-22).
 // Cache writes (5 min) are 1.25x input. Matched by model id or display name.
 const PRICES: [RegExp, Price][] = [
   [/fable.?5.?2|mythos.?5.?2/i, { input: 8, output: 40, read: 0.2 }],
   [/fable|mythos/i, { input: 10, output: 50, read: 1 }],
-  [/opus.?5.?5/i, { input: 4, output: 20, read: 0.2 }],
+  [/opus.?5.?[56]/i, { input: 4, output: 20, read: 0.2 }],
   [/opus/i, { input: 5, output: 25, read: 0.5 }],
-  [/sonnet.?5.?5/i, { input: 2, output: 10, read: 0.1 }],
+  [/sonnet.?5.?[56]/i, { input: 2, output: 10, read: 0.1 }],
   [/sonnet.?5/i, { input: 2, output: 10, read: 0.2 }],
   [/sonnet/i, { input: 3, output: 15, read: 0.3 }],
   [/haiku.?5.?5/i, { input: 0.1, output: 0.5, read: 0.01 }],

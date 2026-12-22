@@ -1,6 +1,6 @@
 {
   "name": "session-overview",
   "version": "1.0.0",
-  "description": "Session Overview side pane: context with the 300k handoff line and a PrepareHandoff button, tokens and price, prompt cache countdown with keep warm, 5-hour and weekly limits, skills used, subagent costs, and browser screenshots it shrinks before Claude reads them",
+  "description": "Session Overview side pane: context with its compaction mark and count, tokens and price, prompt cache countdown with keep warm, 5-hour and weekly limits, skills used, subagent costs, and browser screenshots it shrinks before Claude reads them",
   "types": "./types/index.d.ts"
 }

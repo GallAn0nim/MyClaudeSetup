@@ -101,6 +101,30 @@ test('the cache counts down in the pane, then shows cold', async ($, on) => {
   await ui.unmount()
 })
 
+test('the countdown runs from the start of the last request, not the end of the reply', async ($, on) => {
+  const clock = engine(on, world())
+  const shows = async (text: RegExp) => {
+    await clock.settle()
+    const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    expect(await ui.find({ type: 'Text', text })).toBeDefined()
+    await ui.unmount()
+  }
+  await begin($)
+  // No tools: the only request starts with the turn, and its reply takes 2 minutes.
+  await $.turn.start({ text: 'hi', turnId: 't1' } as never)
+  await clock.advance(2 * 60_000)
+  await $.turn.complete(TURN as never)
+  await shows(/warm for 3 min/)
+  // The last request starts after the main chat's last tool; a subagent's tool does not count.
+  await $.turn.start({ text: 'go', turnId: 't2' } as never)
+  await clock.advance(3 * 60_000)
+  await $.tool.call({ tool: 'Bash', command: 'ls', tool_use_id: 'm1' } as never)
+  await clock.advance(60_000)
+  await $.tool.call({ tool: 'Bash', command: 'ls', agentId: 'a1', tool_use_id: 's1' } as never)
+  await $.turn.complete({ ...TURN, turnId: 't2' } as never)
+  await shows(/warm for 4 min/)
+})
+
 test('a queued message that starts at once keeps the cache in use', async ($, on) => {
   const w = world()
   const clock = engine(on, w)

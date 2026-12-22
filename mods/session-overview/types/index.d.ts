@@ -110,17 +110,6 @@ export type Warm = {
   retryAt: number
 }
 
-/** PrepareHandoff, from the press to the line to paste. */
-export type Handoff = {
-  phase: 'working' | 'ready' | 'failed'
-  /** The saved file's absolute path. */
-  path: string
-  /** What to paste into a new chat. */
-  line: string
-  /** ready: what it cost. failed: why. */
-  detail: string
-}
-
 /** This chat's pictures: seen in tool results, made smaller, and their estimated tokens before and after. */
 export type Totals = { seen: number; shrunk: number; before: number; after: number }
 
@@ -143,8 +132,9 @@ declare module 'claude-code' {
       shown: boolean
       cache: Clock | null
       warm: Warm | null
-      handoff: Handoff | null
       totals: Totals
+      /** How many times this chat was compacted. */
+      compacted: number
     }
   }
 }

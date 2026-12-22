@@ -3,7 +3,7 @@ import type { EngineInterface } from 'claude-code'
 import type { Totals } from '../types'
 
 // Shrinking screenshots: while Claude drives a browser it takes a screenshot after almost
-// every click, each about width x height / 750 tokens. This file shrinks each screenshot with
+// every click, each one token per 28x28 px patch. This file shrinks each screenshot with
 // macOS `sips` before Claude reads it. Only browser tools by default; other tools' images
 // (Read on a picture, other MCPs) only after `/downsize all on`. Any failure: the original stands.
 
@@ -14,8 +14,10 @@ type Settings = { scale: number; min: number; scope: Scope }
 
 // Half of each side is about a quarter of the tokens. Never below 512 px on the long side.
 const DEFAULTS: Settings = { scale: 0.5, min: 512, scope: 'browser' }
-// The API scales a picture down to 1568 px on its long side before the model sees it.
-const API_LONG = 1568
+// Claude 4.7 and later: a picture is scaled down to 2576 px on its long side and costs at most 4784 tokens.
+const API_LONG = 2576
+const API_MAX_TOKENS = 4784
+const PATCH = 28
 // Temp pictures older than this are leftovers of a killed run; removed at session start.
 const STALE_MIN = 10
 
@@ -33,7 +35,7 @@ const tmpDir = () => `${home}/.claude/mods-tmp/session-overview/shrink`
 export function imageTokens(w: number, h: number): number {
   const long = Math.max(w, h)
   const f = long > API_LONG ? API_LONG / long : 1
-  return Math.ceil((Math.round(w * f) * Math.round(h * f)) / 750)
+  return Math.min(API_MAX_TOKENS, Math.ceil(Math.round(w * f) / PATCH) * Math.ceil(Math.round(h * f) / PATCH))
 }
 
 const fmt = (n: number) => (n >= 10_000 ? `${(n / 1000).toFixed(0)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n))

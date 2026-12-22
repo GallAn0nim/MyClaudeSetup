@@ -8,7 +8,8 @@ How I work with Claude Code: my modes, skills, mods, statusline, settings and co
 
 - **Where:** mostly the Claude desktop app, Code tab, on macOS. Sometimes the `claude` CLI in a terminal.
 - **Language:** I chat in Polish (sometimes English). Everything that lands in a repo (code, comments, commits, docs) is English.
-- **Always on in my coding projects:** [Ponytail](#ponytail) (less code, tests on risky logic). It is enabled per project with [`settings/project-settings.json`](settings/project-settings.json).
+- **Code rules in every new project:** [`/my-code-guideline`](skills/my-code-guideline/SKILL.md) holds how I want code written. `/my-brainstorm` copies the rules into the project's `.claude/rules/`, `/my-development` and its reviewer follow them.
+- **Only in older projects:** [Ponytail](#ponytail) (less code, tests on risky logic), enabled per project with [`settings/project-settings.json`](settings/project-settings.json). New projects do not get it; the code rules took over its ideas.
 - **Side panes while I work:** my two own [mods](#my-mods-files-in-this-repo-mods): Session Overview (context, cost, prompt cache, limits, skills, subagents, shrunk screenshots) and Second Brain.
 - **Notes:** an Obsidian vault called SecondBrain. Claude works in it with my six [`sb-*` skills](#my-own-files-in-this-repo) and the `second-brain-control` mod.
 - **Permissions:** auto mode by default (`permissions.defaultMode: "auto"` in [`settings/settings.json`](settings/settings.json)).
@@ -46,6 +47,7 @@ My config: `"ledger": false` (in [`settings/settings.json`](settings/settings.js
 | [`my-claude-setup`](skills/my-claude-setup/SKILL.md) | `info`: a short summary of this repo. `update`: syncs settings, mods, skills, statusline and plugin versions from `~/.claude` into the repo, updates this README, then runs `my-github push`. |
 | [`my-brainstorm`](skills/my-brainstorm/SKILL.md) | Phase 1 of my coding workflow, no code: a few setup questions, a new project folder with local git (`master` + `develop`) and OpenSpec, research with `openspec-explore`, then `docs/` (vision, architecture, roadmap) and OpenSpec changes with tasks that list `deps`, `files`, `spec` and `accept`. Validates with `openspec validate --strict`, waits for my approval, commits, and only then creates the private GitHub repo. |
 | [`my-development`](skills/my-development/SKILL.md) | Phase 2, my default way to develop: one ticket (an OpenSpec change, part of one, or a small fix) in one window. Plan and my approval, implementation with a commit per group of tasks, verification, cleaning, review by a fresh subagent, full tests, PR and report, then my own test and merge approval. After the merge it ticks the tasks and archives the change. `status` shows what is open. |
+| [`my-code-guideline`](skills/my-code-guideline/SKILL.md) | How I want code written, in three files: general, backend (.NET, C#, Docker) and frontend (React, TypeScript). `show` displays the rules, `edit` changes one, `copy` puts them into a project's `.claude/rules/`. |
 | [`my-github`](skills/my-github/SKILL.md) | `commit`: privacy check, then a local commit on a feature branch. `push`: checks every unpushed commit, pushes, opens a PR into `develop`. `check-pr`: is the project no worse after the merge, plus review and tests if that commit has not had them; merge on my yes, delete the branch. `release`: `develop` into `master`. `setup`: git, optionally with a private GitHub repo. `make-public` / `make-private`: repo visibility, always with my yes. Works with local git only, too. |
 | [`sb-search`](skills/sb-search/SKILL.md) | Answers from the SecondBrain vault first: queries `Knowledge.base`, reads the matching notes, cites them with wikilinks, lists gaps. Read-only. |
 | [`sb-add`](skills/sb-add/SKILL.md) | Captures material into `00-Inbox` as is, only when I ask ("dodaj do moich notatek"). |
@@ -115,16 +117,16 @@ A curiosity: I wrote these two, but I don't use them right now, so they are not 
 
 [`statusline/statusline-combined.sh`](statusline/statusline-combined.sh) shows the Ponytail badge. It calls the badge script that the plugin installs itself: `~/.claude/ponytail-statusline.sh` from [Ponytail](https://github.com/DietrichGebert/ponytail).
 
-## Code guidance
+## Guidance
 
-- [guidance/code-style.md](guidance/code-style.md): Golden Rule, 20 principles (KISS, YAGNI, no comments, no AI fingerprints...), my formatting rules (Allman braces in C# and TypeScript, block bodies, blank lines, no tuples, no nested ternaries), naming, async and errors, Honest Work project rules, and a block ready to paste into `CLAUDE.md`.
 - [guidance/git-workflow.md](guidance/git-workflow.md): branches, PRs, SSH to GitHub and the HTTPS fallback.
+- How I want code written lives in the [`my-code-guideline`](skills/my-code-guideline/SKILL.md) skill: [general](skills/my-code-guideline/general.md), [backend](skills/my-code-guideline/backend.md), [frontend](skills/my-code-guideline/frontend.md).
 
 ## Repo layout
 
 ```
 README.md
-guidance/        code style and git workflow rules
+guidance/        git workflow rules
 mods/            my local mods (copied to ~/.claude/mods)
 settings/        settings.json (user) and project-settings.json (per project)
 skills/          my own skills (copied to ~/.claude/skills)

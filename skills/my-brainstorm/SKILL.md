@@ -74,6 +74,8 @@ Use `openspec-explore` if available, otherwise act as its thinking partner yours
 
 Topics to cover where they apply (a checklist for you, not a questionnaire for the user): goal and problem, users and roles, MVP scope, non-goals, functional and non-functional requirements, reusable existing code, technology and alternatives, architecture and component responsibilities, data model and contracts, security, reliability, performance, edge cases and failure scenarios, constraints and dependencies, acceptance criteria, testing strategy, where it runs.
 
+**The user's code rules decide the defaults.** For a new project, read the rules of the `my-code-guideline` skill (`general.md`, `backend.md`, `frontend.md` in `~/.claude/skills/my-code-guideline/`) before proposing a stack or an architecture. They already settle, among others, Docker, controllers, migrations and the front-end stack. Propose something else only with a reason, and record it as a decision.
+
 For an existing project, keep the codebase survey out of your context: send an Explore subagent to map the relevant area and return a short summary.
 
 **Decide the mode** during research:
@@ -93,7 +95,7 @@ Before writing artifacts, check the topics above against what was settled. Ask o
 
 Templates and formats: [references/templates.md](references/templates.md). Read it before writing.
 
-Write under the single consent from the rules above. If research did not write anything yet, this is where you ask for it, with the full file list. Files written by Step 7 (`CLAUDE.md`, `.claude/settings.json`, `.gitignore`) are covered by the approval in Step 6.
+Write under the single consent from the rules above. If research did not write anything yet, this is where you ask for it, with the full file list. Files written by Step 7 (`CLAUDE.md`, `.claude/rules/`, `.gitignore`) are covered by the approval in Step 6.
 
 **Project docs** (project mode): `docs/vision.md`, `docs/architecture.md`, `docs/roadmap.md`. They hold the *why* and *how it is built*. OpenSpec holds *what exactly it must do*.
 
@@ -107,7 +109,8 @@ Write under the single consent from the rules above. If research did not write a
    - **specs/<capability>/spec.md:** every requirement uses `SHALL`/`MUST` and has at least one scenario, including failure scenarios. Scenarios are the acceptance criteria and become tests.
    - **design.md:** every decision lists the alternatives considered and why they were rejected. For a small change keep it short, or skip it if the instructions allow.
    - **tasks.md:** the format from the templates file: stable IDs, and `deps`, `files`, `spec`, `accept` lines under each task. IDs are never renumbered later, because corrections and progress refer to them. The `files` line is what later decides which tasks can run in parallel, so make it concrete.
-3. Size tasks so that one task is a coherent piece one agent can implement and test. Several agents may work in parallel, each taking a whole change or a chain of dependent tasks, so keep dependencies inside a change and keep `files` of independent tasks apart.
+3. In a new project, the task that creates the back end or the front end also sets up its tools exactly as the last section of `backend.md` or `frontend.md` says (`.editorconfig`, Prettier, oxlint, compiler options). Its `accept` line includes that the build and the lint pass.
+4. Size tasks so that one task is a coherent piece one agent can implement and test. Several agents may work in parallel, each taking a whole change or a chain of dependent tasks, so keep dependencies inside a change and keep `files` of independent tasks apart.
 
 **Roadmap** (when it exists): add or update the entry for this change, with its dependencies.
 
@@ -128,11 +131,12 @@ Wait for an explicit approval. Changes go back into the documents, then validate
 After approval:
 
 1. **Project `CLAUDE.md`** (template in the templates file): what the project is, stack, build/test/run commands, conventions, where specs and docs live, and that development goes through `my-development`. If the project uses `AGENTS.md`, or will be worked on with other tools, write it there instead; both have equal rank. In an existing project, never overwrite it: show the proposed additions and apply them on a yes.
-2. **`.claude/settings.json`** (new project): enable the plugin phase 2 uses:
-   ```json
-   { "enabledPlugins": { "ponytail@ponytail": true } }
-   ```
-   It loads only when a session starts in the folder, which is why phase 2 must be a fresh session there.
+2. **Code rules in `.claude/rules/`** (new project, always): follow the `copy` steps of the `my-code-guideline` skill, so that the project has its own version in git:
+   - `general.md` in every project,
+   - `backend.md` when it has a server, a database or C#,
+   - `frontend.md` when it has a user interface or TypeScript.
+
+   Claude Code loads the folder by itself: `general.md` in every session, the other two when it works with matching files. A rule that this project deliberately changes goes to `CLAUDE.md`, not into the copy. If the skill is missing, stop and say so; never write the rules from memory. In an existing project without these files, offer them once and copy them only on a yes.
 3. **`.gitignore`:** add the stack-specific entries.
 4. **Commit:**
    - New project: commit on `develop` (`Add initial specification`).
@@ -151,7 +155,7 @@ Report it as a checklist; anything unchecked is said plainly:
 - [ ] tasks with IDs, dependencies and files
 - [ ] `openspec validate --strict` passes
 - [ ] user approved
-- [ ] `CLAUDE.md` or `AGENTS.md`, `.gitignore`, `.claude/settings.json` in place
+- [ ] `CLAUDE.md` or `AGENTS.md`, `.gitignore` and the code rules in `.claude/rules/` in place
 - [ ] committed (and GitHub repo created, if wanted)
 
-End with the next step: open a **fresh** session in the project folder and run `/my-development next ticket`; that session will read `CLAUDE.md` or `AGENTS.md`, `docs/` and the change, not this conversation.
+End with the next step: open a **fresh** session in the project folder and run `/my-development next ticket`; that session will read `CLAUDE.md` or `AGENTS.md`, the code rules, `docs/` and the change, not this conversation.

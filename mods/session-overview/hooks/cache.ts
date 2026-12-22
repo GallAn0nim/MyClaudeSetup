@@ -37,6 +37,8 @@ let home = ''
 let transcript = ''
 let detected: 'unknown' | '5m' | '1h' = 'unknown'
 let workingSince = 0
+// When the main chat's newest request started: at the turn's start, or after its last tool result.
+let requestAt = 0
 let pinging = false
 
 export const short = (tokens: number) => `${Math.round(tokens / 1000)}k`
@@ -53,7 +55,7 @@ export const ago = (ms: number) => {
 export const leftLabel = (ms: number) => (ms > 120_000 ? `${Math.ceil(ms / 60_000)} min` : mmss(ms))
 /** What the pane shows for this clock; the state is written only when this changes. */
 const shown = (c: Clock, now: number) => {
-  const left = c.lastEnd + c.ttlMs - now
+  const left = c.lastUse + c.ttlMs - now
   return left > 0 ? leftLabel(left) : ago(-left)
 }
 
@@ -158,9 +160,9 @@ async function detect($: EngineInterface) {
 
 export async function startWarm($: EngineInterface): Promise<'on' | 'none' | 'cold'> {
   const c = await getClock($)
-  if (!c || !c.lastEnd) return 'none'
+  if (!c || !c.lastUse) return 'none'
   // A cold cache would be written whole again by the first ping: that is no keep warm.
-  if ((await $.clock.now()) >= c.lastEnd + c.ttlMs) return 'cold'
+  if ((await $.clock.now()) >= c.lastUse + c.ttlMs) return 'cold'
   await setWarm($, { startedAt: await $.clock.now(), pings: 0, read: 0, write: 0, output: 0, cold: false, error: '', sending: false, failures: 0, retryAt: 0 })
   return 'on'
 }
@@ -184,9 +186,9 @@ async function warmTick($: EngineInterface) {
     if (w.pings >= MAX_PINGS) return stopWarm($, `Keep warm stopped after ${MAX_PINGS} pings. Press Keep warm to start it again.`)
     if (now < w.retryAt) return
     const c = await getClock($)
-    if (!c || !c.lastEnd || c.lastEnd + c.ttlMs - now > LEAD) return
+    if (!c || !c.lastUse || c.lastUse + c.ttlMs - now > LEAD) return
     // Gone cold (a sleeping laptop, a slow ping): a ping now would rewrite the whole chat.
-    if (now >= c.lastEnd + c.ttlMs) return stopWarm($, 'Keep warm stopped: the cache had already gone cold.')
+    if (now >= c.lastUse + c.ttlMs) return stopWarm($, 'Keep warm stopped: the cache had already gone cold.')
     sent = true
     void ping($, now, w.startedAt)
       .catch(() => undefined)
@@ -226,7 +228,7 @@ async function ping($: EngineInterface, start: number, gen: number) {
   if (ok) {
     await setWarm($, { ...w, pings: n, read, write, output, cold: write > read, error: '', sending: false, failures: 0, retryAt: 0 })
     const c = await getClock($)
-    if (c) await setClock($, { ...c, lastEnd: Math.max(c.lastEnd, start), now })
+    if (c) await setClock($, { ...c, lastUse: Math.max(c.lastUse, start), now })
   } else {
     const error = r && !r.isAnswered && r.reason === 'api-error' ? `${r.error}${r.status ? ` ${r.status}` : ''}` : r && !r.isAnswered ? r.reason : 'error'
     const failures = w.failures + 1
@@ -249,7 +251,8 @@ export function warmLine(w: Warm, left: number): string {
 
 // ---- Clock ----
 
-async function restart($: EngineInterface) {
+// The API counts the cache's time from the start of a request, not from the end of its reply.
+async function restart($: EngineInterface, usedAt: number) {
   // /clear goes on under a new session id with no session.start: find the new transcript.
   const id = await $.session.id().catch(() => sid)
   if (id && id !== sid) {
@@ -261,13 +264,13 @@ async function restart($: EngineInterface) {
   const { context } = await $.session.usage()
   await detect($).catch(() => undefined)
   // A queued message may have started the next turn while this one was being recorded.
-  await setClock($, { lastEnd: now, ...ttl(), tokens: context.tokens ?? 0, now, isWorking: workingSince !== 0 })
+  await setClock($, { lastUse: usedAt || now, ...ttl(), tokens: context.tokens ?? 0, now, isWorking: workingSince !== 0 })
 }
 
 // Runs every second, but writes (and so redraws) only when the shown time changes.
 async function tick($: EngineInterface) {
   const c = await getClock($)
-  if (!c || !c.lastEnd) return
+  if (!c || !c.lastUse) return
   if (c.isWorking) {
     // A turn that never reported its end stops blocking the clock.
     if (!(await isWorking($))) await setClock($, { ...c, isWorking: false, now: await $.clock.now() })
@@ -285,6 +288,7 @@ export async function startCache($: EngineInterface) {
   transcript = ''
   detected = 'unknown'
   workingSince = 0
+  requestAt = 0
   $.clock.every(1000, () => {
     void tick($).catch(() => undefined)
     void warmTick($).catch(() => undefined)
@@ -295,14 +299,20 @@ export async function startCache($: EngineInterface) {
 export async function cacheTurnStart($: EngineInterface, text: string | undefined) {
   if (pinging && text === PING_PROMPT) return
   workingSince = await $.clock.now()
+  requestAt = workingSince
   const c = await getClock($)
   if (c) await setClock($, { ...c, isWorking: true })
 }
 
-/** A turn of the main chat ended: the cache's time starts again. */
+/** A tool of the main chat finished: the next request starts now. */
+export async function cacheToolEnd($: EngineInterface) {
+  requestAt = await $.clock.now()
+}
+
+/** A turn of the main chat ended: the cache's time runs from its last request. */
 export async function cacheTurnEnd($: EngineInterface) {
   workingSince = 0
-  await restart($)
+  await restart($, requestAt)
 }
 
 /** The person is back: their own message ends keep warm. Background turns do not. */

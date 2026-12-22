@@ -2,6 +2,9 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
+import { imageTokens } from './downsize'
+import { priceOf } from './util'
+
 const PANE = {
   plugin: 'session-overview',
   component: 'Pane',
@@ -34,7 +37,6 @@ test('the pane draws context, limits, price, turns, skills and agents on every s
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
     expect(await ui.find({ type: 'Text', text: /120k \/ 1\.00M/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /Handoff at 300k/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /\$3\.21/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /5-hour limit/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /Weekly limit/ })).toBeDefined()
@@ -44,8 +46,8 @@ test('the pane draws context, limits, price, turns, skills and agents on every s
 
 const TURN = { answer: 'hi', durationMs: 10, isAborted: false, turnId: 't1', reason: 'answer' } as const
 
-type World = { tokens: number; files: Map<string, string>; asks: { model: string; effort?: string; prompt: string }[]; rows: string[]; forks: number; sipsFail?: boolean; gate?: Promise<void> }
-const world = (over: Partial<World> = {}): World => ({ tokens: 320_000, files: new Map(), asks: [], rows: [], forks: 0, ...over })
+type World = { tokens: number; breakdown?: object; forks: number; sipsFail?: boolean; gate?: Promise<void> }
+const world = (over: Partial<World> = {}): World => ({ tokens: 320_000, forks: 0, ...over })
 
 function engine(on: On, w: World) {
   mock.store(on)
@@ -57,29 +59,15 @@ function engine(on: On, w: World) {
   on('env.get', () => ({ value: '/Users/me' }))
   on('session.usage', async () => {
     await w.gate
-    return { value: { startedAt: 0, context: { tokens: w.tokens, window: 1_000_000 }, rateLimits: [], cost: { usd: 1 } } } as never
+    return { value: { startedAt: 0, context: { tokens: w.tokens, window: 1_000_000, breakdown: w.breakdown }, rateLimits: [], cost: { usd: 1 } } } as never
   })
-  on('session.messages', () => ({ value: [{ role: 'user', text: 'Please build the thing', toolUses: [] }, { role: 'assistant', text: 'Built it.', toolUses: [{ tool: 'Bash', input: { command: 'make' }, text: 'exit 2', isError: true }] }] }) as never)
-  on('session.append', (_, e, next) => {
-    const c = e.message.content
-    w.rows.push(typeof c === 'string' ? c : JSON.stringify(c))
-    return next(e)
-  })
-  on('fs.exists', (_, e) => ({ value: w.files.has(e.path) }) as never)
+  on('fs.exists', () => ({ value: false }) as never)
   on('fs.list', () => ({ value: [] }) as never)
-  on('fs.read', (_, e) => ({ value: w.files.get(e.path) ?? '' }) as never)
-  on('fs.write', (_, e) => {
-    w.files.set(e.path, String(e.text))
-    return { value: undefined } as never
-  })
+  on('fs.read', () => ({ value: '' }) as never)
   on('process.run', (_, e) => {
     if (e.argv[0] === '/usr/bin/find') return { value: { exitCode: 0, stdout: '', stderr: '' } } as never
     if (w.sipsFail) return { value: { exitCode: 1, stdout: '', stderr: 'boom' } } as never
     return { value: { exitCode: 0, stdout: `IN 1600 1000\nOUT 800 500\n${SMALL}\n`, stderr: '' } } as never
-  })
-  on('model.complete', (_, e) => {
-    w.asks.push({ model: e.model, effort: e.effort, prompt: e.prompt })
-    return { value: { isAnswered: true, text: '# Handoff: build the thing\n\nkey sk-abcdefghijklmnopqrstuvwx', usage: { input_tokens: 1000, output_tokens: 500, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } } as never
   })
   on('model.fork', () => {
     w.forks += 1
@@ -97,41 +85,6 @@ function engine(on: On, w: World) {
 const BIG = 'iVBORbig'
 const SMALL = 'iVBORsmall=='
 const begin = ($: Engine) => $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-
-test('PrepareHandoff is there before 300k too', async ($, on) => {
-  const w = world({ tokens: 20_000 })
-  const clock = engine(on, w)
-  await begin($)
-  await clock.settle()
-  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  await ui.press({ key: 'handoff-prepare' } as never)
-  await clock.settle()
-  await ui.unmount()
-  expect(w.asks).toHaveLength(1)
-})
-
-test('PrepareHandoff asks Sonnet 5.5 at medium, saves the file and puts the line in the chat', async ($, on) => {
-  const w = world()
-  const clock = engine(on, w)
-  await begin($)
-  await clock.settle()
-  let ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  await ui.press({ key: 'handoff-prepare' } as never)
-  await clock.settle()
-  await ui.unmount()
-  expect(w.asks).toHaveLength(1)
-  expect(w.asks[0]?.model).toBe('claude-sonnet-5-5')
-  expect(w.asks[0]?.effort).toBe('medium')
-  expect(w.asks[0]?.prompt).toContain('Please build the thing')
-  expect(w.asks[0]?.prompt).toContain('ERROR: exit 2')
-  const [path] = [...w.files.keys()]
-  expect(path).toMatch(/^\/Users\/me\/.claude\/handoffs\/.*build-the-thing\.md$/)
-  expect(w.files.get(path!)).toContain('<secret removed>')
-  expect(w.rows.join()).toContain(`Kontynuuj pracę. Tu masz podsumowanie ostatniej sesji: ${path}`)
-  ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: /Handoff ready/ })).toBeDefined()
-  await ui.unmount()
-})
 
 test('the cache counts down in the pane, then shows cold', async ($, on) => {
   const clock = engine(on, world())
@@ -292,4 +245,44 @@ test('the chat\'s first message opens the pane, once', async ($, on) => {
   await clock.advance(2000)
   for (let i = 0; i < 3; i += 1) await $.prompt.submit({ text: 'later' } as never)
   expect(opened.filter(id => id === 'session-overview')).toHaveLength(1)
+})
+
+test('the 5.6 models have their own prices, not those of older ones', () => {
+  expect(priceOf('claude-opus-5-6')).toEqual({ input: 4, output: 20, read: 0.2 })
+  expect(priceOf('claude-sonnet-5-6')).toEqual({ input: 2, output: 10, read: 0.1 })
+  expect(priceOf('claude-opus-5')).toEqual({ input: 5, output: 25, read: 0.5 })
+})
+
+test('image tokens match the sizes in the API docs', () => {
+  expect(imageTokens(1000, 1000)).toBe(1296)
+  expect(imageTokens(1920, 1080)).toBe(2691)
+  expect(imageTokens(3840, 2160)).toBe(4784)
+})
+
+const BREAKDOWN = { model: 'claude-opus-5-6', totalTokens: 320_000, rawMaxTokens: 1_000_000, isAutoCompactEnabled: true, autoCompactThreshold: 375_000, categories: [], memoryFiles: [], mcpTools: [], agents: [] }
+
+test('the context bar says where the chat compacts and how often it did', async ($, on) => {
+  const clock = engine(on, world({ breakdown: BREAKDOWN }))
+  let skip = false
+  on('session.compact', () => (skip ? { skip: 'blocked' } : { messages: [{ role: 'user', text: 'summary', toolUses: [] }] }) as never)
+  await begin($)
+  await $.command.run({ command: 'session-overview', args: '' } as never)
+  await clock.settle()
+  const shows = async (text: RegExp) => {
+    const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    expect(await ui.find({ type: 'Text', text })).toBeDefined()
+    await ui.unmount()
+  }
+  await shows(/Compacts at 375k/)
+  await shows(/^55k to go$/)
+  await shows(/^not yet$/)
+  const compact = (over: object) => $.session.compact({ trigger: 'auto', messages: [{ role: 'user', text: 'summary', toolUses: [] }], ...over } as never)
+  await compact({})
+  await compact({ trigger: 'manual' })
+  await compact({ trigger: 'precompute' })
+  await compact({ agentId: 'a1' })
+  skip = true
+  await compact({})
+  await clock.settle()
+  await shows(/^2×$/)
 })

@@ -27,7 +27,7 @@ Talk to the user in their language. Write every document, commit message and con
 1. **OpenSpec CLI:** `openspec --version`. If missing, stop and tell the user how to install it (`npm install -g @fission-ai/openspec@latest`, Node 22.20+; or `brew install openspec`); install only on their yes. Before using a command for the first time in a session, check its `--help`, because flags differ between versions.
 2. **OpenSpec skills:** they are installed globally (`~/.agents/skills/`, linked from `~/.claude/skills/openspec-*`). If `openspec-explore` is missing from the available skills, work through the CLI (`openspec instructions … --json`), take the explore role yourself, and mention once that the global install can be repeated with the init command from Step 1.
 3. **Telemetry:** the user turned it off (`openspec config get telemetry.enabled` returns `false`). If it returns anything else, tell them once and offer `openspec config set telemetry.enabled false`.
-4. **Model:** this phase is meant for Opus with high effort. If the session runs another model or a low effort, say so in one line and carry on.
+4. **Model:** this phase is meant for Opus with medium effort or higher; high is worth it for a whole new project. If the session runs another model or a low effort, say so in one line and carry on.
 5. **Working directory:** Claude Code works freely only inside the session's folder. For a new project, the session should start in `~/Projects` (or the project's parent folder). If the target folder is outside the session's folder, say once that the user will get permission prompts, or can restart the session in `~/Projects`.
 6. **Ponytail:** in an existing project whose `.claude/settings.json` enables `ponytail@ponytail`, its hooks are active from session start and a skill cannot switch them off. Ask the user once to type `/ponytail off` for this session. Until they do, follow this skill's rules over ponytail's: full research and precise documents, with scope cuts recorded as non-goals.
 
@@ -128,11 +128,11 @@ Wait for an explicit approval. Changes go back into the documents, then validate
 After approval:
 
 1. **Project `CLAUDE.md`** (template in the templates file): what the project is, stack, build/test/run commands, conventions, where specs and docs live, and that development goes through `my-development`. If the project uses `AGENTS.md`, or will be worked on with other tools, write it there instead; both have equal rank. In an existing project, never overwrite it: show the proposed additions and apply them on a yes.
-2. **`.claude/settings.json`** (new project): enable the plugins phase 2 uses:
+2. **`.claude/settings.json`** (new project): enable the plugin phase 2 uses:
    ```json
-   { "enabledPlugins": { "ponytail@ponytail": true, "caveman@caveman": true } }
+   { "enabledPlugins": { "ponytail@ponytail": true } }
    ```
-   They load only when a session starts in the folder, which is why phase 2 must be a fresh session there.
+   It loads only when a session starts in the folder, which is why phase 2 must be a fresh session there.
 3. **`.gitignore`:** add the stack-specific entries.
 4. **Commit:**
    - New project: commit on `develop` (`Add initial specification`).

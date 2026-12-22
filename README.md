@@ -8,15 +8,14 @@ How I work with Claude Code: my modes, skills, mods, statusline, settings and co
 
 - **Where:** mostly the Claude desktop app, Code tab, on macOS. Sometimes the `claude` CLI in a terminal.
 - **Language:** I chat in Polish (sometimes English). Everything that lands in a repo (code, comments, commits, docs) is English.
-- **Always on in my coding projects:** [Ponytail](#ponytail) (less code, tests on risky logic) and [Caveman](#caveman) (fewer tokens, shorter answers). They are enabled per project with [`settings/project-settings.json`](settings/project-settings.json).
+- **Always on in my coding projects:** [Ponytail](#ponytail) (less code, tests on risky logic). It is enabled per project with [`settings/project-settings.json`](settings/project-settings.json).
 - **Side panes while I work:** my two own [mods](#my-mods-files-in-this-repo-mods): Session Overview (context, cost, prompt cache, limits, skills, subagents, shrunk screenshots) and Second Brain.
-- **Long chats:** Session Overview has a **PrepareHandoff** button, highlighted past 300k tokens. Sonnet 5.5 (medium effort) writes a handoff file, and the chat gets a ready line to paste into a new one.
 - **Notes:** an Obsidian vault called SecondBrain. Claude works in it with my six [`sb-*` skills](#my-own-files-in-this-repo) and the `second-brain-control` mod.
 - **Permissions:** auto mode by default (`permissions.defaultMode: "auto"` in [`settings/settings.json`](settings/settings.json)).
 - **Upkeep:** now and then I run `/doctor` (setup health, unused skills) and `/insights` (a report on how I use Claude Code). [`/my-claude-setup update`](skills/my-claude-setup/SKILL.md) syncs my live `~/.claude` into this repo.
 - **Planning before code:** [`/my-brainstorm`](skills/my-brainstorm/SKILL.md) turns an idea into approved [OpenSpec](#openspec) documents (research, proposal, specs, tasks) that I build from later. Ponytail is not used in this phase.
 - **Development:** [`/my-development`](skills/my-development/SKILL.md) takes one ticket from plan to merge in one window. I approve the plan, test the result and approve the merge; the rest runs on its own.
-- **Long context:** `modelSettings` in [`settings/settings.json`](settings/settings.json) sets `autoCompactWindow` to 1M tokens for every model I use, so auto-compaction waits for the full window.
+- **Long context:** `modelSettings` in [`settings/settings.json`](settings/settings.json) sets `autoCompactWindow` per model. Opus 5.6 and Sonnet 5.6 compact at about 375k tokens: the value is 398k, because Claude Code compacts about 23k before the window is full. Older models use the full 1M.
 - **Git:** feature branch from `develop`, privacy check before every commit and push, PR into `develop`, no Claude attribution. See [guidance/git-workflow.md](guidance/git-workflow.md). The [`my-github`](skills/my-github/SKILL.md) skill runs this flow.
 
 ## Modes
@@ -37,22 +36,6 @@ Source: **[github.com/DietrichGebert/ponytail](https://github.com/DietrichGebert
 | `/ponytail-help` | Quick reference. |
 
 My config: `"ledger": false` (in [`settings/settings.json`](settings/settings.json)).
-
-### Caveman
-
-Makes the agent say less and read less. Code stays exact.
-Source: **[github.com/JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman)** (I run v5.1.0; a few older projects are still on v4.1.0).
-
-| Command | What it does |
-|---|---|
-| `/caveman` | Short caveman voice. **My default mode.** `/caveman status`, `/caveman off`. |
-| `/ultracave` | Maximum compression: fragments, each fact once. |
-| `/megacave` | Classical Chinese, even fewer characters. |
-| `/caveman-commit` | One-line Conventional Commit. |
-| `/caveman-review` | One finding per line. |
-| `/caveman-compress <file>` | Shrink a memory file like `CLAUDE.md` (keeps a backup). |
-| `/caveman-stats` | Real token usage of this session. |
-| `/caveman-help` | Quick reference. |
 
 ## Skills
 
@@ -85,7 +68,7 @@ Plugins in my claude.ai account. They load in the desktop app. Most of their ski
 | **VectorLab UX skills** | Design rules (spacing, typography, forms, motion...) and `/ux-audit`. All of them are off. | claude.ai plugin directory (no public GitHub repo found) |
 | **anthropic-skills** | Documents, PDFs, spreadsheets, slides, deep research, skill creation and similar. Most are off. | claude.ai plugin directory |
 
-Ponytail and Caveman also ship skills; see [Modes](#modes).
+Ponytail also ships skills; see [Modes](#modes).
 
 ### OpenSpec
 
@@ -115,7 +98,7 @@ Mods are local Claude Code plugins that change the app's interface (panes, bands
 | Mod | What it does |
 |---|---|
 | [`second-brain-control`](mods/second-brain-control) | `/secondbrain` pane: Knowledge topics of the chat (refreshed only when I press Refresh), Capture, Inbox, Sanitize and check-in actions, and how Claude used the vault for the current prompt. |
-| [`session-overview`](mods/session-overview) | `/session-overview` pane: context with the 300k handoff line and PrepareHandoff, tokens and price, prompt cache countdown with keep warm, 5-hour and weekly limits, skills used, and subagents with their live step, time, cost and step list. It also shrinks browser screenshots before Claude reads them, keeping click coordinates right (`/downsize` for options). Handoffs are deleted after 2 days. |
+| [`session-overview`](mods/session-overview) | `/session-overview` pane: context with a mark where the chat auto-compacts and a count of how often it did, tokens and price, prompt cache countdown with keep warm, 5-hour and weekly limits, skills used, and subagents with their live step, time, cost and step list. It also shrinks browser screenshots before Claude reads them, keeping click coordinates right (`/downsize` for options). |
 
 They load in every chat through `CLAUDE_CODE_PLUGIN_DIRS` in [`settings/settings.json`](settings/settings.json). A new mod must be added there.
 
@@ -130,10 +113,7 @@ A curiosity: I wrote these two, but I don't use them right now, so they are not 
 
 ## Statusline
 
-[`statusline/statusline-combined.sh`](statusline/statusline-combined.sh) shows the Caveman and Ponytail badges together (Claude Code allows only one `statusLine` command). It calls the two badge scripts that the plugins install themselves:
-
-- `~/.claude/hooks/caveman-statusline.sh` from [Caveman](https://github.com/JuliusBrussee/caveman)
-- `~/.claude/ponytail-statusline.sh` from [Ponytail](https://github.com/DietrichGebert/ponytail)
+[`statusline/statusline-combined.sh`](statusline/statusline-combined.sh) shows the Ponytail badge. It calls the badge script that the plugin installs itself: `~/.claude/ponytail-statusline.sh` from [Ponytail](https://github.com/DietrichGebert/ponytail).
 
 ## Code guidance
 
@@ -148,18 +128,16 @@ guidance/        code style and git workflow rules
 mods/            my local mods (copied to ~/.claude/mods)
 settings/        settings.json (user) and project-settings.json (per project)
 skills/          my own skills (copied to ~/.claude/skills)
-statusline/      combined statusline script
+statusline/      statusline script
 ```
 
 ## Set up on a new machine
 
-1. Install the external plugins (in a Claude Code terminal session):
+1. Install the external plugin (in a Claude Code terminal session):
 
    ```
    /plugin marketplace add DietrichGebert/ponytail
    /plugin install ponytail@ponytail
-   /plugin marketplace add JuliusBrussee/caveman
-   /plugin install caveman@caveman
    ```
 
 2. Copy my own files into `~/.claude` (plain copies, not symlinks; `/my-claude-setup update` brings changes back here):

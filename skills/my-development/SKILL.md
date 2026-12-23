@@ -49,9 +49,8 @@ Talk to the user in their language. Code, commits, branch names, PR text and pro
 ## Step 1: start
 
 1. **Git.** Required. If it is missing, run `my-github setup`, which asks its one question. If the user says no, stop.
-2. **Tools.** Expected: Opus 5.6 or a newer Opus, medium effort or higher, Ponytail on.
+2. **Tools.** Expected: Opus 5.6 or a newer Opus, medium effort or higher.
    - Model and effort: `mcp__ccd_session_mgmt__get_session` with `"self"` where that tool exists, else what you know about this session.
-   - Plugins: `enabledPlugins` in the project's `.claude/settings.json` and `settings.local.json` and in `~/.claude/settings.json`, and whether the user switched one off in this session.
 
    If something is missing, off or cannot be verified, say it in one message and ask whether to continue. Never install, switch on or reconfigure it yourself. Ask once per session.
 3. **Sync.** Look at `git status`, feature branches and open PRs, then fetch and fast-forward `develop`. If uncommitted changes are in the way, show them and ask. Without a GitHub remote there is nothing to fetch; everything below that says PR is then a local merge, as `my-github` describes in its local mode.
@@ -64,7 +63,7 @@ Talk to the user in their language. Code, commits, branch names, PR text and pro
 
 ## Step 2: plan
 
-Read the change (`openspec instructions apply --change <name> --json` lists its context files), the project docs, `CLAUDE.md` and `AGENTS.md`, and the affected code.
+Read the change (`openspec instructions apply --change <name> --json` lists its context files), the project docs, `CLAUDE.md` and `AGENTS.md`, the code rules (see **Code rules** in step 3), and the affected code.
 
 - **With OpenSpec, keep it short:** the order of the task groups, risks, and deviations from the spec or design. They are already approved; do not retell them.
 - **Without a spec:** also the approach and how it will be tested.
@@ -78,9 +77,11 @@ Read the change (`openspec instructions apply --change <name> --json` lists its 
 3. Write the tests the task asks for along with the code. Every scenario under `accept:` needs a check; whether that is an automated test is the project's rule. If the change alters how the project is installed or run, update those lines of the README together with the code.
 4. **After each group of tasks:** run the targeted tests. When they are green, run `my-github commit`, with the `Tasks: <change> <IDs>` line. The commit stays local until step 7. Never commit code whose targeted tests fail.
 
-**Code rules, in order:** the project's `CLAUDE.md` or `AGENTS.md` and its existing conventions; then the user's standards through `sb-search`; then KISS, YAGNI and DRY. `CLAUDE.md` and `AGENTS.md` have equal rank: read whichever exists, or both. If they contradict each other, ask.
+**Code rules, in order:** the approved spec; then the project's `CLAUDE.md` or `AGENTS.md` and its existing conventions; then the user's code rules. `CLAUDE.md` and `AGENTS.md` have equal rank: read whichever exists, or both. If they contradict each other, ask.
 
-**Subagents** help only where there is a clear benefit; the main session owns the work, the integration and the checks. Pick the model by the task: a fast one (Haiku) for searches, a balanced one (Sonnet) for an independent, well-described piece, Opus for hard logic. Never give two agents the same files.
+The user's code rules are `general.md`, `backend.md` and `frontend.md` in the project's `.claude/rules/`. Read `general.md` and the ones for the code of this ticket in full before the first change, also when Claude Code has not loaded them yet. A project without them: read the same files in the `my-code-guideline` skill (`~/.claude/skills/my-code-guideline/`), without copying them into the project unasked. Only if that skill is missing too, find the note `MyCodeStyleGuide` in the SecondBrain vault with `sb-search`. Where the project has its own rules, look nowhere else for code style.
+
+**Subagents** help only where there is a clear benefit; the main session owns the work, the integration and the checks. Pick the model by the task: a fast one (Haiku) for searches, a balanced one (Sonnet) for an independent, well-described piece, Opus for hard logic. Never give two agents the same files. An agent that writes code gets the paths of the code rules.
 
 **Stop and ask** when the spec turns out wrong, a task needs work the spec does not describe, or the approved plan has to change in a way that matters.
 
@@ -96,7 +97,8 @@ Look at the whole diff against `develop` and remove:
 
 - debug output, commented-out code and temporary workarounds,
 - stray logs, screenshots and generated files that do not belong in the repo,
-- changes that have nothing to do with the ticket.
+- changes that have nothing to do with the ticket,
+- types, methods, parameters and options that nothing needs.
 
 Code and files only. Do not touch `tasks.md`, specs, the roadmap or the architecture docs: they change after the merge. If code changed, repeat the related tests. Commit with `my-github commit`.
 

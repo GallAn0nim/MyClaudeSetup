@@ -84,7 +84,7 @@ context: |
   <Project name>: <one sentence>.
   Stack: <stack>.
   Project-wide vision, architecture and roadmap: docs/.
-  Coding conventions: <CLAUDE.md or AGENTS.md>.
+  Coding conventions: <CLAUDE.md or AGENTS.md> and .claude/rules/.
 
 rules:
   proposal:
@@ -174,7 +174,8 @@ Approve, or tell me what to change.
 - Run: `<command>`
 
 ## Conventions
-<Code style, naming, structure, error handling: what agents must follow.>
+- Code rules: `.claude/rules/` (`general.md`, plus `backend.md` and `frontend.md` where present). Read the ones for the code you are about to change.
+- <Only what is specific to this project, or deliberately different from those rules.>
 
 ## Specs and docs
 - Requirements and tasks: `openspec/` (active changes in `openspec/changes/`).

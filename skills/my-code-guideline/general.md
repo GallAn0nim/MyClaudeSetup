@@ -35,7 +35,7 @@ When rules conflict, the higher one wins:
 ## 3. Design
 
 - **Build only what is needed now.** No options, layers, extension points or tooling for a future that may not come. Offer extras in one line; do not build them.
-- **One rule, one home.** A business rule, validation or calculation exists in one place, and everything else calls it. Never mirror it in another layer or language. A quick check in the browser and a database constraint may back up a validation, but never replace it.
+- **One rule, one home.** A business rule, validation or calculation lives in one place, the back end when there is one, and everything else calls it. The browser may repeat it only when both are true: it protects the back end, saves waiting or helps the user sooner; and the back end makes the same check or calculation itself, and its answer wins. A database constraint may back up a validation, but never replace it. Keeping an answer the back end already gave (a cache) is not a copy.
 - **Repetition is cheaper than the wrong abstraction.** Similar-looking code that changes for different reasons stays separate. Create an abstraction for the second real use, not the first.
 - **No interface, wrapper, factory or base class with one implementation,** unless the framework requires it or it isolates an external system.
 - **One clear purpose** per file, class and method. Prefer composition to inheritance.

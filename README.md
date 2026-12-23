@@ -1,6 +1,6 @@
 # My Claude Setup
 
-How I work with Claude Code: my modes, skills, mods, statusline, settings and code guidance, in one place.
+How I work with Claude Code: my skills, mods, settings and code guidance, in one place.
 
 **The rule of this repo:** what I wrote lives here as files. What someone else wrote (or what I publish as its own repo) is only a **link** to its GitHub source, never a copy.
 
@@ -9,34 +9,15 @@ How I work with Claude Code: my modes, skills, mods, statusline, settings and co
 - **Where:** mostly the Claude desktop app, Code tab, on macOS. Sometimes the `claude` CLI in a terminal.
 - **Language:** I chat in Polish (sometimes English). Everything that lands in a repo (code, comments, commits, docs) is English.
 - **Code rules in every new project:** [`/my-code-guideline`](skills/my-code-guideline/SKILL.md) holds how I want code written. `/my-brainstorm` copies the rules into the project's `.claude/rules/`, `/my-development` and its reviewer follow them.
-- **Only in older projects:** [Ponytail](#ponytail) (less code, tests on risky logic), enabled per project with [`settings/project-settings.json`](settings/project-settings.json). New projects do not get it; the code rules took over its ideas.
+- **Not used any more:** the Ponytail and Caveman plugins. The code rules took over Ponytail's ideas, and Opus 5.6 is short enough without Caveman.
 - **Side panes while I work:** my two own [mods](#my-mods-files-in-this-repo-mods): Session Overview (context, cost, prompt cache, limits, skills, subagents, shrunk screenshots) and Second Brain.
 - **Notes:** an Obsidian vault called SecondBrain. Claude works in it with my six [`sb-*` skills](#my-own-files-in-this-repo) and the `second-brain-control` mod.
 - **Permissions:** auto mode by default (`permissions.defaultMode: "auto"` in [`settings/settings.json`](settings/settings.json)).
 - **Upkeep:** now and then I run `/doctor` (setup health, unused skills) and `/insights` (a report on how I use Claude Code). [`/my-claude-setup update`](skills/my-claude-setup/SKILL.md) syncs my live `~/.claude` into this repo.
-- **Planning before code:** [`/my-brainstorm`](skills/my-brainstorm/SKILL.md) turns an idea into approved [OpenSpec](#openspec) documents (research, proposal, specs, tasks) that I build from later. Ponytail is not used in this phase.
+- **Planning before code:** [`/my-brainstorm`](skills/my-brainstorm/SKILL.md) turns an idea into approved [OpenSpec](#openspec) documents (research, proposal, specs, tasks) that I build from later.
 - **Development:** [`/my-development`](skills/my-development/SKILL.md) takes one ticket from plan to merge in one window. I approve the plan, test the result and approve the merge; the rest runs on its own.
 - **Long context:** `modelSettings` in [`settings/settings.json`](settings/settings.json) sets `autoCompactWindow` per model. Opus 5.6 and Sonnet 5.6 compact at about 375k tokens: the value is 398k, because Claude Code compacts about 23k before the window is full. Older models use the full 1M.
 - **Git:** feature branch from `develop`, privacy check before every commit and push, PR into `develop`, no Claude attribution. See [guidance/git-workflow.md](guidance/git-workflow.md). The [`my-github`](skills/my-github/SKILL.md) skill runs this flow.
-
-## Modes
-
-### Ponytail
-
-The lazy senior dev: says little, writes the smallest change that works, and makes sure risky logic ships with a test.
-Source: **[github.com/DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)** (I run v5.3.3).
-
-| Command | What it does |
-|---|---|
-| `/ponytail lite` \| `full` \| `ultra` \| `off` | Intensity. **I run `full`.** `ultra` when the codebase has wronged me personally. |
-| `/ponytail-review` | Review the current diff (bugs, security, untested risky code, what to cut). |
-| `/ponytail-audit` | Same check for the whole repo. |
-| `/ponytail-debt` | Collect deferred `shortcut:` comments into a ledger. |
-| `/ponytail-gain` | Benchmark scoreboard: how much code, cost and time Ponytail saves. |
-| `/ponytail band` | Hide or show the band above the prompt. |
-| `/ponytail-help` | Quick reference. |
-
-My config: `"ledger": false` (in [`settings/settings.json`](settings/settings.json)).
 
 ## Skills
 
@@ -44,7 +25,7 @@ My config: `"ledger": false` (in [`settings/settings.json`](settings/settings.js
 
 | Skill | What it does |
 |---|---|
-| [`my-claude-setup`](skills/my-claude-setup/SKILL.md) | `info`: a short summary of this repo. `update`: syncs settings, mods, skills, statusline and plugin versions from `~/.claude` into the repo, updates this README, then runs `my-github push`. |
+| [`my-claude-setup`](skills/my-claude-setup/SKILL.md) | `info`: a short summary of this repo. `update`: syncs settings, mods, skills and plugin versions from `~/.claude` into the repo, updates this README, then runs `my-github push`. |
 | [`my-brainstorm`](skills/my-brainstorm/SKILL.md) | Phase 1 of my coding workflow, no code: a few setup questions, a new project folder with local git (`master` + `develop`) and OpenSpec, research with `openspec-explore`, then `docs/` (vision, architecture, roadmap) and OpenSpec changes with tasks that list `deps`, `files`, `spec` and `accept`. Validates with `openspec validate --strict`, waits for my approval, commits, and only then creates the private GitHub repo. |
 | [`my-development`](skills/my-development/SKILL.md) | Phase 2, my default way to develop: one ticket (an OpenSpec change, part of one, or a small fix) in one window. Plan and my approval, implementation with a commit per group of tasks, verification, cleaning, review by a fresh subagent, full tests, PR and report, then my own test and merge approval. After the merge it ticks the tasks and archives the change. `status` shows what is open. |
 | [`my-code-guideline`](skills/my-code-guideline/SKILL.md) | How I want code written, in three files: general, backend (.NET, C#, Docker) and frontend (React, TypeScript). `show` displays the rules, `edit` changes one, `copy` puts them into a project's `.claude/rules/`. |
@@ -69,8 +50,6 @@ Plugins in my claude.ai account. They load in the desktop app. Most of their ski
 | **cowork-plugin-management** | Create and customize plugins. Both skills are off. | [anthropics/knowledge-work-plugins › cowork-plugin-management](https://github.com/anthropics/knowledge-work-plugins/tree/main/cowork-plugin-management) |
 | **VectorLab UX skills** | Design rules (spacing, typography, forms, motion...) and `/ux-audit`. All of them are off. | claude.ai plugin directory (no public GitHub repo found) |
 | **anthropic-skills** | Documents, PDFs, spreadsheets, slides, deep research, skill creation and similar. Most are off. | claude.ai plugin directory |
-
-Ponytail also ships skills; see [Modes](#modes).
 
 ### OpenSpec
 
@@ -113,10 +92,6 @@ A curiosity: I wrote these two, but I don't use them right now, so they are not 
 | **Corpore Sano** | Every 45 minutes, during a longer Claude turn, an animated figure gives you a short exercise. Easy, Hard, Beat AI and Hardcore levels. | [github.com/GallAn0nim/CorporeSano](https://github.com/GallAn0nim/CorporeSano) |
 | **Ipsa Scientia** | During a longer turn, now and then, one short sourced fact above the prompt. 892 facts in 18 categories. | [github.com/GallAn0nim/IpsaScientia](https://github.com/GallAn0nim/IpsaScientia) |
 
-## Statusline
-
-[`statusline/statusline-combined.sh`](statusline/statusline-combined.sh) shows the Ponytail badge. It calls the badge script that the plugin installs itself: `~/.claude/ponytail-statusline.sh` from [Ponytail](https://github.com/DietrichGebert/ponytail).
-
 ## Guidance
 
 - [guidance/git-workflow.md](guidance/git-workflow.md): branches, PRs, SSH to GitHub and the HTTPS fallback.
@@ -128,34 +103,21 @@ A curiosity: I wrote these two, but I don't use them right now, so they are not 
 README.md
 guidance/        git workflow rules
 mods/            my local mods (copied to ~/.claude/mods)
-settings/        settings.json (user) and project-settings.json (per project)
+settings/        settings.json (user)
 skills/          my own skills (copied to ~/.claude/skills)
-statusline/      statusline script
 ```
 
 ## Set up on a new machine
 
-1. Install the external plugin (in a Claude Code terminal session):
-
-   ```
-   /plugin marketplace add DietrichGebert/ponytail
-   /plugin install ponytail@ponytail
-   ```
-
-2. Copy my own files into `~/.claude` (plain copies, not symlinks; `/my-claude-setup update` brings changes back here):
+1. Copy my own files into `~/.claude` (plain copies, not symlinks; `/my-claude-setup update` brings changes back here):
 
    ```bash
    mkdir -p ~/.claude/mods ~/.claude/skills && cp -R mods/. ~/.claude/mods/ && cp -R skills/. ~/.claude/skills/
    ```
 
-   ```bash
-   cp statusline/statusline-combined.sh ~/.claude/statusline-combined.sh
-   ```
-
-3. Merge [`settings/settings.json`](settings/settings.json) into `~/.claude/settings.json`.
-4. In each coding project, copy [`settings/project-settings.json`](settings/project-settings.json) to `.claude/settings.json`.
-5. Turn on the claude.ai plugins listed under [From others](#from-others-links-only) in the desktop app, then switch off the skills listed under [Skills I turned off](#skills-i-turned-off).
-6. Install [OpenSpec](#openspec) with its skills for every project, and turn its telemetry off (the `init` runs in a throwaway folder, because it also creates an `openspec/` folder there):
+2. Merge [`settings/settings.json`](settings/settings.json) into `~/.claude/settings.json`.
+3. Turn on the claude.ai plugins listed under [From others](#from-others-links-only) in the desktop app, then switch off the skills listed under [Skills I turned off](#skills-i-turned-off).
+4. Install [OpenSpec](#openspec) with its skills for every project, and turn its telemetry off (the `init` runs in a throwaway folder, because it also creates an `openspec/` folder there):
 
    ```bash
    npm install -g @fission-ai/openspec@latest
@@ -169,7 +131,7 @@ statusline/      statusline script
    mkdir -p /tmp/openspec-init && openspec init /tmp/openspec-init --tools claude --scope global --no-animation --no-copilot-cloud
    ```
 
-7. Set up SSH to GitHub as in [guidance/git-workflow.md](guidance/git-workflow.md#pushing-from-a-claude-session): add the key to GitHub, add the `Host github.com` block to `~/.ssh/config`, save the passphrase once with `ssh-add --apple-use-keychain ~/.ssh/id_ed25519_github`.
+5. Set up SSH to GitHub as in [guidance/git-workflow.md](guidance/git-workflow.md#pushing-from-a-claude-session): add the key to GitHub, add the `Host github.com` block to `~/.ssh/config`, save the passphrase once with `ssh-add --apple-use-keychain ~/.ssh/id_ed25519_github`.
 
 ## Not in this repo
 

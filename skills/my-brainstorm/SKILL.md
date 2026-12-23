@@ -17,7 +17,7 @@ Talk to the user in their language. Write every document, commit message and con
 - **Don't ask what you can inspect.** Look at the folder, git, the code, `openspec/`, `CLAUDE.md` and `AGENTS.md` first; ask only what they cannot tell you.
 - **Ask in batches, not one by one.** One message per topic block, with a proposed default wherever a sensible one exists, so the user mostly confirms.
 - **Separate facts from guesses.** Keep three kinds of statements apart: confirmed by the user, assumed by you, still open. Agents later treat every `SHALL` as truth, so a guess must never be written as a requirement.
-- **Ponytail is not used in this phase** (the user's decision), so nobody pushes back on scope automatically. Do it yourself: for every proposed feature ask whether the MVP needs it, and record what was cut in the non-goals.
+- **Defend the scope.** For every proposed feature ask whether the MVP needs it, and record what was cut in the non-goals.
 - **Files are the memory.** As soon as a topic is settled, write it into its document. A long research session gets compacted; a decision that lives only in chat is lost. If the session is resumed, rebuild the state from `docs/`, `openspec status --json` and the change files.
 - **One write consent, not one per file.** `openspec-explore` asks before writing. Before the first write, ask once, listing every file this session expects to create or change (`docs/vision.md`, `docs/architecture.md`, `docs/roadmap.md`, `openspec/config.yaml`, `openspec/changes/<name>/proposal.md`, `design.md`, `specs/<capability>/spec.md`, `tasks.md`). A yes covers all of them, including updates and rewrites, for the rest of the session. That one yes is the confirmation explore asks for, so don't ask again per file. Ask again only for a file outside that list, e.g. a second change or a new capability.
 - **Outward-facing actions only after approval.** Creating the GitHub repo and pushing happen at the very end, after the user approved the specs and confirmed again.
@@ -29,7 +29,6 @@ Talk to the user in their language. Write every document, commit message and con
 3. **Telemetry:** the user turned it off (`openspec config get telemetry.enabled` returns `false`). If it returns anything else, tell them once and offer `openspec config set telemetry.enabled false`.
 4. **Model:** this phase is meant for Opus with medium effort or higher; high is worth it for a whole new project. If the session runs another model or a low effort, say so in one line and carry on.
 5. **Working directory:** Claude Code works freely only inside the session's folder. For a new project, the session should start in `~/Projects` (or the project's parent folder). If the target folder is outside the session's folder, say once that the user will get permission prompts, or can restart the session in `~/Projects`.
-6. **Ponytail:** in an existing project whose `.claude/settings.json` enables `ponytail@ponytail`, its hooks are active from session start and a skill cannot switch them off. Ask the user once to type `/ponytail off` for this session. Until they do, follow this skill's rules over ponytail's: full research and precise documents, with scope cuts recorded as non-goals.
 
 ## Step 0: questions before anything else
 

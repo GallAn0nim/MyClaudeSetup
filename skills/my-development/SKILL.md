@@ -81,8 +81,6 @@ Read the change (`openspec instructions apply --change <name> --json` lists its 
 
 The user's code rules are `general.md`, `backend.md` and `frontend.md` in the project's `.claude/rules/`. Read `general.md` and the ones for the code of this ticket in full before the first change, also when Claude Code has not loaded them yet. A project without them: read the same files in the `my-code-guideline` skill (`~/.claude/skills/my-code-guideline/`), without copying them into the project unasked. Only if that skill is missing too, find the note `MyCodeStyleGuide` in the SecondBrain vault with `sb-search`. Where the project has its own rules, look nowhere else for code style.
 
-**Ponytail, where a project still has it on, comes after all of these.** Where its rules conflict with the project's or the user's style, the style wins: for example, no `shortcut:` comments where comments are not allowed (name the shortcut in the report instead), and no one-line blocks where the style spreads them out.
-
 **Subagents** help only where there is a clear benefit; the main session owns the work, the integration and the checks. Pick the model by the task: a fast one (Haiku) for searches, a balanced one (Sonnet) for an independent, well-described piece, Opus for hard logic. Never give two agents the same files. An agent that writes code gets the paths of the code rules.
 
 **Stop and ask** when the spec turns out wrong, a task needs work the spec does not describe, or the approved plan has to change in a way that matters.

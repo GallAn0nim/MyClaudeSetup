@@ -14,7 +14,7 @@ These rules add to [General Rules](general.md) for web interfaces. Sections 1–
 
 - The front end shows data and collects input. Business rules and calculations belong to the back end; the front end shows their result.
 - Checks in the browser only help the user sooner. The back end always decides, and its error is shown even when the browser check passed.
-- Limits and lists the back end already has come from the API, not from a second copy.
+- Lists and limits the back end already has come from the API, not from a second copy. One exception: a limit may be copied into the feature's `settings.ts` when checking it early keeps needless or harmful requests away from the back end, such as a 1 GB upload. The back end always enforces the same limit itself.
 - Values only the front end needs, such as a search delay or the number of skeleton cards, are named in the feature's `settings.ts`.
 - If the API is down, say so. Never replace it silently with local logic or made-up data.
 

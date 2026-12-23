@@ -1,7 +1,7 @@
 ---
 name: my-claude-setup
 argument-hint: "info | update"
-description: Show or update the user's Claude setup kept in the MyClaudeSetup repo (~/Projects/MyClaudeSetup). Subcommands — info (short summary of what the repo holds) and update (sync the live ~/.claude setup — settings, mods, skills, statusline, plugin versions — into the repo, refresh the README, then push it with my-github). Use when the user asks what their Claude setup is, or to update or sync it, including Polish phrasings such as "zaktualizuj mój claude setup", "co mam w setupie", "zsynchronizuj setup".
+description: Show or update the user's Claude setup kept in the MyClaudeSetup repo (~/Projects/MyClaudeSetup). Subcommands — info (short summary of what the repo holds) and update (sync the live ~/.claude setup — settings, mods, skills, plugin versions — into the repo, refresh the README, then push it with my-github). Use when the user asks what their Claude setup is, or to update or sync it, including Polish phrasings such as "zaktualizuj mój claude setup", "co mam w setupie", "zsynchronizuj setup".
 ---
 
 # My Claude setup: info and update
@@ -29,7 +29,7 @@ git -c credential.helper= -c credential.helper='!gh auth git-credential' fetch -
 ## info
 
 1. Fetch, then read the README from the latest release: `git show origin/master:README.md`.
-2. Reply with a short summary (about 10–15 lines): modes and their versions, own skills, mods, statusline, settings worth knowing (permission mode, turned-off skills), the latest release (`git log -1 --format='%h %s (%cs)' origin/master`).
+2. Reply with a short summary (about 10–15 lines): own skills, mods, plugins and their versions, settings worth knowing (permission mode, turned-off skills), the latest release (`git log -1 --format='%h %s (%cs)' origin/master`).
 3. Run a quick drift check (`diff -rq` of mods and skills, the settings comparison from **update** step 3). If anything differs, end with one line: what differs and that `/my-claude-setup update` syncs it. Change nothing.
 
 ## update
@@ -42,7 +42,7 @@ git -c credential.helper= -c credential.helper='!gh auth git-credential' fetch -
    - A mod **gone** from `~/.claude/mods`: ask before deleting it from the repo.
    - A mod the user published as its own repo (Corpore Sano, Ipsa Scientia, and any `~/.claude/dev-mods/*` one with a GitHub source) is a **link** in the README, never copied.
 5. **Skills:** compare `skills/*/` with `~/.claude/skills/*/`. Copy changed and new skills; for a removed skill, ask before deleting. Keep the README table **My own (files in this repo)** in sync, one row per skill.
-6. **Statusline:** `diff statusline/statusline-combined.sh ~/.claude/statusline-combined.sh`; copy if changed.
+6. **Statusline:** there is none now. If `~/.claude/settings.json` has a `statusLine` again, copy its script to `statusline/` and describe it in the README.
 7. **Plugins:** read `~/.claude/plugins/installed_plugins.json` and `known_marketplaces.json`. Update the versions in the README (`I run vX.Y.Z`) and, for a new plugin or marketplace, add a link row with its GitHub source. Do not copy plugin files.
 8. **README:** fix every place the changes touch: the **How I use Claude** bullets, the tables, **Repo layout**, **Set up on a new machine**. Keep the existing tone and structure; short, plain sentences.
 9. **Report** to the user: a short list of what changed and what was left out on purpose (for example a path difference only). If nothing changed, say so and stop.

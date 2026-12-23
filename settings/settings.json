@@ -7,25 +7,6 @@
     "pr": ""
   },
   "includeCoAuthoredBy": false,
-  "statusLine": {
-    "type": "command",
-    "command": "bash \"$HOME/.claude/statusline-combined.sh\""
-  },
-  "extraKnownMarketplaces": {
-    "ponytail": {
-      "source": {
-        "source": "github",
-        "repo": "dietrichgebert/ponytail"
-      }
-    }
-  },
-  "pluginConfigs": {
-    "ponytail@ponytail": {
-      "options": {
-        "ledger": false
-      }
-    }
-  },
   "skillOverrides": {
     "vectorlab-ux-skills:spacing": "off",
     "vectorlab-ux-skills:typography": "off",
